@@ -2514,7 +2514,7 @@
         return `<button type="button" data-news-cat="${c}" class="px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition ${active ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200'}">${c}</button>`;
       }).join('');
 
-      DEFAULT_STATE.news.forEach(dn=>{ if(!(state.news||[]).find(n=>n.id===dn.id)) (state.news=state.news||[]).unshift(dn); }); let list = [...(state.news || [])];
+      DEFAULT_STATE.news.forEach(dn=>{ const ex=(state.news||[]).find(n=>n.id===dn.id); if(!ex) (state.news=state.news||[]).unshift(dn); else Object.assign(ex,dn); }); let list = [...(state.news || [])];
       if (newsCategoryFilter !== 'အားလုံး') list = list.filter(n => n.category === newsCategoryFilter);
       if (newsSearchQuery.trim()) {
         const q = newsSearchQuery.toLowerCase();
