@@ -3928,9 +3928,7 @@
     document.getElementById('cancel-edit-news').addEventListener('click', () => document.getElementById('modal-edit-news').classList.add('hidden'));
     document.getElementById('news-image-file').addEventListener('change', (e) => {
       const file = e.target.files[0]; if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => { editedNewsImage = reader.result; showToast('သတင်းဓာတ်ပုံ ထည့်ပြီးပါပြီ'); };
-      reader.readAsDataURL(file);
+      compressImageFile(file, 600, 0.75).then(d=>{ editedNewsImage=d; showToast('သတင်းဓာတ်ပုံ ထည့်ပြီးပါပြီ'); });
     });
     document.getElementById('news-form').addEventListener('submit', (e) => {
       e.preventDefault();
