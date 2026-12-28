@@ -2541,14 +2541,14 @@
           </div>
           <h2 class="text-base font-extrabold text-slate-900 leading-snug">${escapeHtml(n.title)}</h2>
           <p class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(n.body)}</p>
-          <button type="button" id="btn-news-to-shop" class="w-full py-3 rounded-2xl qd-btn-yellow text-xs font-extrabold mt-2">ပစ္စည်းများ ကြည့်ရှုမှာယူရန်</button>
+          <button type="button" id="btn-news-to-shop" class="w-full py-3 rounded-2xl qd-btn-yellow text-xs font-extrabold mt-2">ဆွေးနွေးမေးမြန်းရန်</button>
         </div>
       `;
       document.getElementById('modal-news-read').classList.remove('hidden');
       scheduleLucideIcons();
       document.getElementById('btn-news-to-shop').addEventListener('click', () => {
         document.getElementById('modal-news-read').classList.add('hidden');
-        switchView('storefront');
+        document.getElementById('btn-chat2').click();
       });
     }
 
