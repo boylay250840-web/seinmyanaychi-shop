@@ -1692,7 +1692,7 @@
       news: [
         {
           id: 'tiktok-soemoejuly77',
-          category: 'TikTok ဗီဒီယို',
+          category: 'ဗီဒီယိုကြည့်ရန်',
           date: 'Dec 28, 2026',
           title: 'ဆရာ Soe Moe July TikTok ဗီဒီယိုများ',
           body: 'ဆရာ Soe Moe July ရဲ့ TikTok ဗီဒီယိုများ', video: 'https://www.tiktok.com/embed/@soemoejuly77',
@@ -2501,7 +2501,7 @@
     }
 
     function renderNews() {
-      const cats = ['အားလုံး', 'TikTok ဗီဒီယို', 'ရာသီဥတု', 'စျေးကွက်သတင်း', 'ပိုးမွှားကာကွယ်'];
+      const cats = ['အားလုံး', 'ဗီဒီယိုကြည့်ရန်', 'ရာသီဥတု', 'စျေးကွက်သတင်း', 'ပိုးမွှားကာကွယ်'];
       document.getElementById('news-cat-filters').innerHTML = cats.map(c => {
         const active = newsCategoryFilter === c;
         return `<button type="button" data-news-cat="${c}" class="px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition ${active ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200'}">${c}</button>`;
