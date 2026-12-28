@@ -6039,7 +6039,7 @@
       phone.placeholder = 'ဖုန်းနံပါတ်'; phone.required = true; phone.type = 'tel'; phone.maxLength = 20;
       form.append(avatarPicker, el('p', 'text-sm font-bold', 'နာမည်နှင့် ဖုန်းနံပါတ် ဖြည့်ပြီးမှ စတင်မေးမြန်းနိုင်ပါသည်။'), name, phone, pass,
         el('p', 'text-xs text-slate-500', 'အရင်မေးဖူးပါက ထိုဖုန်းနံပါတ်နှင့် စကားဝှက်ကို ထည့်ပါ။ စကားဝှက်ကို မှတ်ထားပါ။'),
-        el('button', 'w-full py-3 rounded-xl qd-btn-yellow font-bold text-sm', 'စတင်မေးမြန်းမည်'));
+        (()=>{const b=el('button','w-full py-3 rounded-xl qd-btn-yellow font-bold text-sm','စတင်မေးမြန်းမည်');b.id='chat-start-btn';return b;})());
       box.append(form);
       const errBox = el('p', 'hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2');
       form.append(errBox);
@@ -6050,10 +6050,11 @@
         const n = name.value.trim(), t = normPhone(phone.value);
         if (!n || t.length < 7 || pass.value.length < 6) return showToast('အချက်အလက် ပြည့်စုံမှန်ကန်စွာ ဖြည့်ပါ', 'error');
         const data = { name: n, phone: t, avatar: selectedAvatar || '', updatedAt: Date.now() };
+        const sb=document.getElementById('chat-start-btn'); if(sb){sb.disabled=true;sb.textContent='ခေတ္တခဏစောင့်ပေးပါ…';}
         customerSignIn(t, pass.value)
           .then(user => cloudCol('chats').doc(user.uid).set(data, { merge: true })
             .then(() => { myChat = data; try{localStorage.setItem('smnc_my_chat_profile',JSON.stringify(data));}catch(e){} showThread(user.uid, 'ဆိုင်သို့ မေးရန်'); }))
-          .catch(err => {
+          .catch(err => { const sb2=document.getElementById('chat-start-btn'); if(sb2){sb2.disabled=false;sb2.textContent='စတင်မေးမြန်းမည်';}
             const code = (err && (err.code || err.message)) || 'unknown';
             let msg = 'ဝင်၍မရပါ။ ထပ်ကြိုးစားပါ (' + code + ')';
             if (/wrong-password|invalid-credential|invalid-login-credentials/.test(code)) msg = 'စကားဝှက် မှားနေပါသည်';
