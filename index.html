@@ -6177,7 +6177,7 @@
         if (q.metadata.fromCache && q.empty) return;
         apply(name, () => {
           q.docs.forEach(d => cloudCache[name + '/' + d.id] = JSON.stringify(d.data()));
-          if (!q.empty) state[name] = q.docs.map(d => d.data());
+          if (!q.empty) { state[name] = q.docs.map(d => d.data()); if(name==='news'){ DEFAULT_STATE.news.forEach(dn=>{ if(!state.news.find(n=>n.id===dn.id)) state.news.unshift(dn); }); } }
         });
       }, cloudFail)));
       const orders = isOwner ? cloudCol('orders') : cloudCol('orders').where('uid', '==', cloudUser.uid);
