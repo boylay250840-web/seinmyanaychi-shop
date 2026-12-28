@@ -3960,7 +3960,7 @@
     document.getElementById('cancel-edit-product').addEventListener('click', () => document.getElementById('modal-edit-product').classList.add('hidden'));
     document.getElementById('prod-image-file').addEventListener('change', (e) => {
       const file = e.target.files[0]; if (!file) return;
-      compressImageFile(file, 640, 0.82).then((dataUrl) => {
+      compressImageFile(file, 400, 0.7).then((dataUrl) => {
         editedProductImage = dataUrl;
         renderImagePresets();
         showToast('ဓာတ်ပုံ ထည့်ပြီးပါပြီ');
