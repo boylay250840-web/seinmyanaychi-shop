@@ -473,7 +473,7 @@
 
   #admin-tab-chat > :not(#chat2-admin) { display: none !important; }
   </style>
-</head>
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"></head>
 <body>
   <!-- Animated Welcome Splash Screen -->
   <div id="splash-screen" class="splash-overlay">
@@ -5277,7 +5277,7 @@
       try { await cloudUser.getIdToken(true); } catch (_) {}
       return cloudUser;
     }
-    let myChat = null, allChats = [], openChatId = null, msgUnsub = null;
+    let myChat = (()=>{try{return JSON.parse(localStorage.getItem('smnc_my_chat_profile')||'null');}catch(e){return null;}})(), allChats = [], openChatId = null, msgUnsub = null;
     const inputCls = 'w-full px-3 py-3 rounded-xl border text-sm';
     function el(tag, cls, text) {
       const n = document.createElement(tag);
@@ -6052,7 +6052,7 @@
         const data = { name: n, phone: t, avatar: selectedAvatar || '', updatedAt: Date.now() };
         customerSignIn(t, pass.value)
           .then(user => cloudCol('chats').doc(user.uid).set(data, { merge: true })
-            .then(() => { myChat = data; showThread(user.uid, 'ဆိုင်သို့ မေးရန်'); }))
+            .then(() => { myChat = data; try{localStorage.setItem('smnc_my_chat_profile',JSON.stringify(data));}catch(e){} showThread(user.uid, 'ဆိုင်သို့ မေးရန်'); }))
           .catch(err => {
             const code = (err && (err.code || err.message)) || 'unknown';
             let msg = 'ဝင်၍မရပါ။ ထပ်ကြိုးစားပါ (' + code + ')';
@@ -6076,7 +6076,12 @@
           b.type = 'button';
           const info = el('div', 'min-w-0 flex-1');
           info.append(el('div', 'text-sm font-extrabold truncate', (c.unreadOwner ? '🔴 ' : '') + c.name + ' • ' + c.phone), el('div', 'text-xs text-slate-500 truncate', c.last || ''));
-          b.append(makeChatAvatar(c.avatar, c.name, 'w-10 h-10'), info);
+          const del = el('span', 'shrink-0 text-rose-500 text-lg px-2', '🗑');
+          del.title = 'ဖျက်မည်';
+          del.onclick = (e) => { e.stopPropagation(); if (!confirm(c.name + ' ရဲ့ အကောင့်နှင့် စာများကို ဖျက်မှာ သေချာလား?')) return;
+            cloudCol('chats').doc(c.id).collection('messages').get().then(q => { const batch = cloudDb.batch(); q.forEach(d => batch.delete(d.ref)); return batch.commit(); })
+            .then(() => cloudCol('chats').doc(c.id).delete()).then(() => showToast('ဖျက်ပြီးပါပြီ')).catch(() => showToast('ဖျက်၍မရပါ', 'error')); };
+          b.append(makeChatAvatar(c.avatar, c.name, 'w-10 h-10'), info, del);
           b.onclick = () => showThread(c.id, c.name + ' • ' + c.phone);
           host.append(b);
         });
@@ -6097,7 +6102,13 @@
           el('div', 'text-sm font-extrabold text-slate-900 truncate', (c.unreadOwner ? '🔴 ' : '') + c.name + ' • ' + c.phone),
           el('div', 'text-xs text-slate-500 truncate mt-0.5', c.last || 'စာမရှိသေးပါ')
         );
-        b.append(makeChatAvatar(c.avatar, c.name, 'w-10 h-10'), info);
+        const del = el('span', 'shrink-0 text-rose-500 text-lg px-2', '🗑');
+        del.title = 'ဖျက်မည်';
+        del.onclick = (e) => { e.stopPropagation(); if (!confirm(c.name + ' ရဲ့ အကောင့်နှင့် စာများကို ဖျက်မှာ သေချာလား?')) return;
+          state.localChats = ensureLocalChats().filter(x => x.id !== c.id);
+          if (state.myLocalChatId === c.id) state.myLocalChatId = null;
+          saveState(); renderChatList(); showToast('ဖျက်ပြီးပါပြီ'); };
+        b.append(makeChatAvatar(c.avatar, c.name, 'w-10 h-10'), info, del);
         b.onclick = () => showLocalThread(c.id, c.name + ' • ' + c.phone, 'owner');
         host.append(b);
       });
@@ -6173,6 +6184,7 @@
         for (const m of ['app', 'auth', 'firestore']) await loadScriptOnce(`https://www.gstatic.com/firebasejs/10.12.2/firebase-${m}-compat.js`);
         window.firebase.initializeApp(FIREBASE_CONFIG);
         cloudDb = window.firebase.firestore();
+        window.firebase.auth().setPersistence(window.firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
         window.firebase.auth().onAuthStateChanged(user => {
           if (!user) { window.firebase.auth().signInAnonymously().catch(cloudFail); return; }
           cloudUser = user; isOwner = !user.isAnonymous && !String(user.email || '').endsWith(CUSTOMER_DOMAIN); cloudReady = true;
@@ -6589,5 +6601,5 @@
       });
     })();
   </script>
-</body>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');</script></body>
 </html>
