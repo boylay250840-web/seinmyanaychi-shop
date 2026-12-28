@@ -6606,11 +6606,6 @@
 <script>
 // Extra features (removable): Facebook link, order notification, product share
 (function(){
-  var fb=document.createElement('a');
-  fb.href='https://www.facebook.com/profile.php?id=61586763387671';
-  fb.target='_blank'; fb.textContent='Facebook Page';
-  fb.style.cssText='position:fixed;right:12px;bottom:92px;z-index:9999;background:#1877F2;color:#fff;padding:8px 12px;border-radius:999px;font-size:12px;font-weight:800;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.2)';
-  document.body.appendChild(fb);
   if('Notification' in window && Notification.permission==='default'){
     var nb=document.createElement('button');
     nb.textContent='အော်ဒါအသိပေးချက် ဖွင့်မည်';
