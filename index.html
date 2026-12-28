@@ -1830,6 +1830,7 @@
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed.orders)) parsed.orders = parsed.orders.filter(o => !['09254444257','09778899112'].includes(o.phone));
         if (!parsed.news) parsed.news = JSON.parse(JSON.stringify(DEFAULT_STATE.news));
+        DEFAULT_STATE.news.forEach(dn=>{ if(!parsed.news.find(n=>n.id===dn.id)) parsed.news.unshift(dn); });
         if (!Array.isArray(parsed.readNewsIds)) {
           parsed.readNewsIds = (parsed.news || []).map(n => n.id);
         }
