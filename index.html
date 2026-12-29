@@ -4716,7 +4716,7 @@
             <div class="max-w-[82%] px-3 py-2 shadow-sm ${bubbleClass}">
               ${bodyHtml}
             </div>
-            <span class="text-[9px] text-slate-400 mt-0.5 px-1">${formatChatTime(m.createdAt)}</span>
+            <span class="text-[9px] text-slate-400 mt-0.5 px-1">${formatChatTime(m.createdAt)}${isMine ? ' • ' + ((viewer === 'owner' ? m.readByCustomer : m.readByOwner) ? '<span class="text-emerald-600 font-bold">ဖတ်ပြီးပြီ ✓✓</span>' : 'ရောက်ပြီ ✓') : ''}</span>
           </div>`;
       }).join('');
       el.scrollTop = el.scrollHeight;
@@ -5844,7 +5844,13 @@
       document.body.append(lb);
     }
 
-    function renderChatBubbleEl(m, mine) {
+    function chatMsgStatus(m, otherSeenAt) {
+      if (m._failed) return { text: 'မရောက်ပါ ✕', cls: 'text-rose-600' };
+      if (m._pending) return { text: 'ပို့နေသည်…', cls: 'text-slate-500' };
+      if (otherSeenAt && Number(m.createdAt) && otherSeenAt >= Number(m.createdAt)) return { text: 'ဖတ်ပြီးပြီ ✓✓', cls: 'text-emerald-700' };
+      return { text: 'ရောက်ပြီ ✓', cls: 'text-slate-500' };
+    }
+    function renderChatBubbleEl(m, mine, otherSeenAt) {
       const bubble = el('div', 'max-w-[78%] px-3 py-2 rounded-2xl text-sm space-y-1.5 shadow-xs ' + (mine ? 'bg-amber-200 text-slate-900' : 'bg-white border border-slate-200 text-slate-800'));
       if (m.image) {
         const img = document.createElement('img');
@@ -5867,6 +5873,10 @@
       }
       if (m.text) {
         bubble.append(el('div', 'whitespace-pre-wrap break-words leading-snug', m.text));
+      }
+      if (mine) {
+        const st = chatMsgStatus(m, otherSeenAt);
+        bubble.append(el('div', 'text-[10px] font-bold text-right leading-none ' + st.cls, st.text));
       }
       return bubble;
     }
@@ -6063,29 +6073,57 @@
       openChatId = id;
       const list = el('div', 'flex-1 overflow-y-auto p-3 space-y-2.5 bg-slate-50');
       const ref = cloudCol('chats').doc(id);
+      let otherSeenAt = 0, serverMsgs = [], pendingMsgs = [], threadUnsub = null;
+      const renderAll = () => {
+        list.textContent = '';
+        const all = [...serverMsgs, ...pendingMsgs].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        all.forEach(m => {
+          const mine = m.sender === me;
+          const row = el('div', 'flex items-end gap-2 ' + (mine ? 'justify-end' : 'justify-start'));
+          row.append(renderChatBubbleEl(m, mine, otherSeenAt));
+          list.append(row);
+        });
+        list.scrollTop = list.scrollHeight;
+      };
       const composer = createRichChatComposer((payload) => {
         const now = Date.now();
         const msgDoc = { sender: me, text: payload.text || '', createdAt: now };
         if (payload.image) msgDoc.image = payload.image;
         if (payload.audio) { msgDoc.audio = payload.audio; msgDoc.audioDuration = payload.audioDuration || ''; }
+        const pend = { ...msgDoc, _pending: true, _cid: now + '-' + Math.random() };
+        pendingMsgs.push(pend);
+        renderAll();
         ref.collection('messages').add(msgDoc)
-          .then(() => ref.set({ last: chatPreviewText(payload), updatedAt: now, [isOwner ? 'unreadCustomer' : 'unreadOwner']: true }, { merge: true }))
-          .catch(cloudFail);
+          .then(() => {
+            pendingMsgs = pendingMsgs.filter(x => x !== pend);
+            renderAll();
+            return ref.set({ last: chatPreviewText(payload), updatedAt: now, [isOwner ? 'unreadCustomer' : 'unreadOwner']: true }, { merge: true });
+          })
+          .catch(err => { pend._pending = false; pend._failed = true; renderAll(); cloudFail(err); });
       });
       box.append(list, composer);
-      const markRead = () => ref.set({ [isOwner ? 'unreadOwner' : 'unreadCustomer']: false }, { merge: true }).catch(cloudFail);
+      let lastMark = 0;
+      const markRead = () => {
+        const now = Date.now();
+        if (now - lastMark < 3000) return;
+        lastMark = now;
+        ref.set({ [isOwner ? 'unreadOwner' : 'unreadCustomer']: false, [isOwner ? 'lastSeenOwnerAt' : 'lastSeenCustomerAt']: now }, { merge: true }).catch(cloudFail);
+      };
       markRead();
-      msgUnsub = ref.collection('messages').orderBy('createdAt').onSnapshot(q => {
-        list.textContent = '';
-        q.docs.forEach(d => {
-          const m = d.data(), mine = m.sender === me;
-          const row = el('div', 'flex items-end gap-2 ' + (mine ? 'justify-end' : 'justify-start'));
-          row.append(renderChatBubbleEl(m, mine));
-          list.append(row);
-        });
-        list.scrollTop = list.scrollHeight;
+      threadUnsub = ref.onSnapshot(d => {
+        const data = d.exists ? d.data() : {};
+        const seen = Number(isOwner ? data.lastSeenCustomerAt : data.lastSeenOwnerAt) || 0;
+        if (seen !== otherSeenAt) { otherSeenAt = seen; renderAll(); }
+      }, cloudFail);
+      const prevUnsub = msgUnsub;
+      msgUnsub = () => { if (threadUnsub) threadUnsub(); if (prevUnsub) prevUnsub(); };
+      const msgsUnsub = ref.collection('messages').orderBy('createdAt').onSnapshot(q => {
+        serverMsgs = q.docs.map(d => ({ ...d.data(), _pending: !!(d.metadata && d.metadata.hasPendingWrites) }));
+        renderAll();
         if (q.docs.length && q.docs[q.docs.length - 1].data().sender !== me) markRead();
       }, cloudFail);
+      const combined = msgUnsub;
+      msgUnsub = () => { msgsUnsub(); combined(); };
     }
     function ensureLocalChats() {
       if (!Array.isArray(state.localChats)) state.localChats = [];
@@ -6178,7 +6216,7 @@
         thread.messages.forEach(m => {
           const mine = m.sender === role;
           const row = el('div', 'flex items-end gap-2 ' + (mine ? 'justify-end' : 'justify-start'));
-          const bubble = renderChatBubbleEl(m, mine);
+          const bubble = renderChatBubbleEl(m, mine, role === 'owner' ? (thread.lastSeenCustomerAt || 0) : (thread.lastSeenOwnerAt || 0));
           if (m.sender === 'customer') {
             const av = makeChatAvatar(thread.avatar, thread.name, 'w-7 h-7');
             if (mine) row.append(bubble, av);
@@ -6203,9 +6241,11 @@
         if (role === 'owner') {
           thread.unreadCustomer = true;
           thread.unreadOwner = false;
+          thread.lastSeenOwnerAt = now;
         } else {
           thread.unreadOwner = true;
           thread.unreadCustomer = false;
+          thread.lastSeenCustomerAt = now;
         }
         saveState();
         renderMsgs();
@@ -6215,8 +6255,8 @@
 
       box.append(list, composer);
 
-      if (role === 'owner') thread.unreadOwner = false;
-      else thread.unreadCustomer = false;
+      if (role === 'owner') { thread.unreadOwner = false; thread.lastSeenOwnerAt = Date.now(); }
+      else { thread.unreadCustomer = false; thread.lastSeenCustomerAt = Date.now(); }
       saveState();
       renderMsgs();
       renderChatList();
@@ -6882,7 +6922,7 @@
     // Auto-Update Checker: keeps all users on the latest deployed version using the exact same link.
     // Whenever you deploy a new index.html, bump APP_VERSION (e.g. '2026.12.26.2').
     (function initAutoUpdater() {
-      const APP_VERSION = '2026.12.29.9';
+      const APP_VERSION = '2026.12.29.10';
       window.SMNC_APP_VERSION = APP_VERSION;
       if (!/^https?:$/.test(location.protocol)) return;
 
