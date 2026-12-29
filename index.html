@@ -2256,10 +2256,98 @@
       setTimeout(() => { if (phoneInp) phoneInp.focus(); else if (inp) inp.focus(); }, 100);
     }
 
-    function switchView(view) {
+
+    // ==================== Android back-button navigation (History API) ====================
+    // Back closes the top modal/chat first, then returns to the main (storefront) page.
+    // Back on the main page exits the app normally. Each sub-view/modal pushes one
+    // history entry; manual closes consume their entry so no double-push loops occur.
+    const navStack = []; // {type:'view'|'modal', id}
+    let navSuppressPop = 0;
+    let navApplyingPop = false;
+    try { history.replaceState({ smncNav: 'main' }, ''); } catch (e) {}
+
+    function navPush(type, id) {
+      if (navStack.some(e => e.type === type && e.id === id)) return;
+      navStack.push({ type, id });
+      try { history.pushState({ smncNav: type + ':' + id }, ''); } catch (e) {}
+    }
+    function navConsume(type, id) {
+      // Manual close: remove matching entry; if it was the top, step history back silently.
+      const idx = navStack.map(e => e.type + ':' + e.id).lastIndexOf(type + ':' + id);
+      if (idx === -1) return;
+      const wasTop = idx === navStack.length - 1;
+      navStack.splice(idx, 1);
+      if (wasTop) { navSuppressPop++; try { history.back(); } catch (e) { navSuppressPop--; } }
+    }
+    function navCloseModalEl(id) {
+      if (id === 'chat2') { if (typeof closeThread === 'function') closeThread(); else document.getElementById('chat2')?.remove(); return; }
+      if (id === 'chat2-lightbox') { document.getElementById('chat2-lightbox')?.remove(); return; }
+      document.getElementById(id)?.classList.add('hidden');
+    }
+    window.addEventListener('popstate', () => {
+      if (navSuppressPop > 0) { navSuppressPop--; return; }
+      const entry = navStack.pop();
+      navApplyingPop = true;
+      try {
+        if (!entry) {
+          if (currentView !== 'storefront') switchView('storefront', { fromPop: true });
+        } else if (entry.type === 'modal') {
+          navCloseModalEl(entry.id);
+        } else {
+          const prevView = [...navStack].reverse().find(e => e.type === 'view');
+          switchView(prevView ? prevView.id : 'storefront', { fromPop: true });
+        }
+      } finally { navApplyingPop = false; }
+    });
+    // Watch static modals (hidden class toggles) and dynamic chat overlays (#chat2, lightbox).
+    (function initNavObservers() {
+      const modalIds = ['modal-product','modal-checkout','modal-edit-product','modal-qr','modal-news-read','modal-edit-news','modal-sms','modal-confirm','modal-cancel-reason','modal-admin-pin'];
+      modalIds.forEach(id => {
+        const elx = document.getElementById(id);
+        if (!elx) return;
+        new MutationObserver(() => {
+          if (navApplyingPop) return;
+          if (elx.classList.contains('hidden')) navConsume('modal', id);
+          else navPush('modal', id);
+        }).observe(elx, { attributes: true, attributeFilter: ['class'] });
+      });
+      new MutationObserver(mutations => {
+        if (navApplyingPop) return;
+        ['chat2', 'chat2-lightbox'].forEach(id => {
+          let added = false, removed = false;
+          mutations.forEach(m => {
+            m.addedNodes.forEach(n => { if (n.id === id) added = true; });
+            m.removedNodes.forEach(n => { if (n.id === id) removed = true; });
+          });
+          if (added && removed) return; // replaced in place (e.g. login form -> thread)
+          if (added) navPush('modal', id);
+          else if (removed) navConsume('modal', id);
+        });
+      }).observe(document.body, { childList: true });
+    })();
+
+    function switchView(view, opts) {
       if (view === 'admin' && !adminUnlocked) {
         openAdminPinModal();
         return;
+      }
+      if (!(opts && opts.fromPop) && view !== currentView) {
+        if (view === 'storefront') {
+          // Manual return home: unwind view entries so Back on main exits normally.
+          const viewCount = navStack.filter(e => e.type === 'view').length;
+          const topIsView = navStack.length && navStack[navStack.length - 1].type === 'view';
+          if (viewCount && topIsView) {
+            for (let i = navStack.length - 1; i >= 0; i--) if (navStack[i].type === 'view') navStack.splice(i, 1);
+            navSuppressPop += viewCount;
+            try { history.go(-viewCount); } catch (e) { navSuppressPop -= viewCount; }
+          }
+        } else if (navStack.length && navStack[navStack.length - 1].type === 'view') {
+          // Tab-to-tab: replace entry so one Back always lands on main page.
+          navStack[navStack.length - 1].id = view;
+          try { history.replaceState({ smncNav: 'view:' + view }, ''); } catch (e) {}
+        } else {
+          navPush('view', view);
+        }
       }
       currentView = view;
       ['storefront', 'news', 'my-orders', 'cart', 'admin'].forEach(v => {
@@ -6755,7 +6843,7 @@
     // Auto-Update Checker: keeps all users on the latest deployed version using the exact same link.
     // Whenever you deploy a new index.html, bump APP_VERSION (e.g. '2026.12.26.2').
     (function initAutoUpdater() {
-      const APP_VERSION = '2026.12.29.6';
+      const APP_VERSION = '2026.12.29.7';
       window.SMNC_APP_VERSION = APP_VERSION;
       if (!/^https?:$/.test(location.protocol)) return;
 
