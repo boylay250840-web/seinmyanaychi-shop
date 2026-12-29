@@ -2235,15 +2235,6 @@
       ['storefront', 'news', 'my-orders', 'cart', 'admin'].forEach(v => {
         document.getElementById('view-' + v).classList.toggle('hidden', v !== view);
       });
-      if (view === 'news') {
-        const allIds = (state.news || []).map(n => n.id);
-        const cur = Array.isArray(state.readNewsIds) ? state.readNewsIds : [];
-        const merged = Array.from(new Set([...cur, ...allIds]));
-        if (merged.length !== cur.length) {
-          state.readNewsIds = merged;
-          saveState();
-        }
-      }
       document.querySelectorAll('.bottom-tab-btn').forEach(btn => {
         const active = btn.dataset.goTab === view;
         const wrap = btn.querySelector('.tab-icon-wrap');
@@ -2446,7 +2437,7 @@
 
       const previewEl = document.getElementById('home-news-preview');
       if (previewEl) {
-        const latest = (state.news || [])[0];
+        const latest = sortedNews()[0];
         previewEl.innerHTML = latest ? `
           <button type="button" data-read-news="${latest.id}" class="w-full text-left flex items-center gap-3 p-2 rounded-2xl bg-amber-50/70 border border-amber-100 hover:bg-amber-50 transition">
             ${latest.image ? `<img src="${latest.image}" alt="" class="w-12 h-12 rounded-xl product-studio-bg p-1 object-contain shrink-0" />` : `<div class="w-12 h-12 rounded-xl bg-amber-200/70 flex items-center justify-center shrink-0"><i data-lucide="newspaper" class="w-5 h-5 text-amber-800"></i></div>`}
@@ -2457,6 +2448,21 @@
           </button>
         ` : `<div class="text-xs text-slate-400">သတင်းမရှိသေးပါ</div>`;
       }
+    }
+
+    function newsDateValue(n) {
+      const t = Date.parse(n && n.date ? n.date : '');
+      return Number.isNaN(t) ? 0 : t;
+    }
+    function sortedNews() {
+      return [...(state.news || [])]
+        .map((n, i) => ({ n, i }))
+        .sort((a, b) => (newsDateValue(b.n) - newsDateValue(a.n)) || (a.i - b.i))
+        .map(x => x.n);
+    }
+    function readNewsSet() {
+      if (!Array.isArray(state.readNewsIds)) state.readNewsIds = (state.news || []).map(n => n.id);
+      return new Set(state.readNewsIds);
     }
 
     function renderNewsSlideshow() {
@@ -2523,7 +2529,7 @@
         return `<button type="button" data-news-cat="${c}" class="px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition ${active ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200'}">${c}</button>`;
       }).join('');
 
-      DEFAULT_STATE.news.forEach(dn=>{ const ex=(state.news||[]).find(n=>n.id===dn.id); if(!ex) (state.news=state.news||[]).unshift(dn); else if(dn.id==='tiktok-soemoejuly77') ex.image=dn.image; }); let list = [...(state.news || [])];
+      DEFAULT_STATE.news.forEach(dn=>{ const ex=(state.news||[]).find(n=>n.id===dn.id); if(!ex) (state.news=state.news||[]).unshift(dn); else if(dn.id==='tiktok-soemoejuly77') ex.image=dn.image; }); let list = sortedNews();
       if (newsCategoryFilter !== 'အားလုံး') list = list.filter(n => n.category === newsCategoryFilter);
       if (newsSearchQuery.trim()) {
         const q = newsSearchQuery.toLowerCase();
@@ -2537,25 +2543,38 @@
         emptyEl.classList.remove('hidden');
       } else {
         emptyEl.classList.add('hidden');
-        listEl.innerHTML = list.map(n => `
-          <button type="button" data-read-news="${n.id}" class="w-full text-left qd-card p-3.5 flex gap-3 items-start hover:ring-2 hover:ring-amber-200 transition">
-            ${n.image ? `<img src="${n.image}" alt="" class="w-16 h-16 rounded-2xl product-studio-bg p-1 object-contain shrink-0 product-shadow" />` : `<div class="w-16 h-16 rounded-2xl bg-amber-100 flex items-center justify-center shrink-0"><i data-lucide="newspaper" class="w-6 h-6 text-amber-600"></i></div>`}
-            <div class="flex-1 min-w-0 space-y-1">
+        const readSet = readNewsSet();
+        listEl.innerHTML = list.map(n => {
+          const unread = !readSet.has(n.id);
+          return `
+          <button type="button" data-read-news="${n.id}" class="relative w-full text-left qd-card p-3.5 flex gap-3 items-start transition ${unread ? 'ring-2 ring-rose-400 bg-rose-50/60 hover:ring-rose-500' : 'opacity-70 hover:ring-2 hover:ring-amber-200'}">
+            ${unread ? '<span class="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-rose-500 shadow"></span>' : ''}
+            ${n.image ? `<img src="${n.image}" alt="" class="w-16 h-16 rounded-2xl product-studio-bg p-1 object-contain shrink-0 product-shadow ${unread ? '' : 'grayscale-[35%]'}" />` : `<div class="w-16 h-16 rounded-2xl bg-amber-100 flex items-center justify-center shrink-0"><i data-lucide="newspaper" class="w-6 h-6 text-amber-600"></i></div>`}
+            <div class="flex-1 min-w-0 space-y-1 pr-3">
               <div class="flex items-center gap-2 flex-wrap">
+                ${unread ? '<span class="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-extrabold">အသစ်</span>' : ''}
                 <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-extrabold">${escapeHtml(n.category)}</span>
                 <span class="text-[10px] text-slate-400 font-medium">${escapeHtml(n.date)}</span>
               </div>
-              <h3 class="text-xs font-extrabold text-slate-900 leading-snug line-clamp-2">${escapeHtml(n.title)}</h3>
-              <p class="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">${escapeHtml(n.body)}</p>
+              <h3 class="text-xs leading-snug line-clamp-2 ${unread ? 'font-extrabold text-slate-900' : 'font-semibold text-slate-500'}">${escapeHtml(n.title)}</h3>
+              <p class="text-[11px] line-clamp-2 leading-relaxed ${unread ? 'text-slate-600' : 'text-slate-400'}">${escapeHtml(n.body)}</p>
             </div>
-          </button>
-        `).join('');
+          </button>`;
+        }).join('');
       }
     }
 
     function openNewsReadModal(newsId) {
       const n = (state.news || []).find(x => x.id === newsId);
       if (!n) return;
+      if (!Array.isArray(state.readNewsIds)) state.readNewsIds = [];
+      if (!state.readNewsIds.includes(n.id)) {
+        state.readNewsIds.push(n.id);
+        saveState();
+        renderNews();
+        renderHeaderAndBadges();
+        if (window.smncUpdateAppBadge) window.smncUpdateAppBadge();
+      }
       document.getElementById('news-read-content').innerHTML = `
         ${n.video ? `<iframe src="${n.video}" class="w-full h-[520px] rounded-t-3xl" frameborder="0" allowfullscreen></iframe>` : n.image ? `<img src="${n.image}" alt="" class="w-full h-auto block rounded-t-3xl" style="width:100%;height:auto;display:block" />` : `<div class="h-24 bg-gradient-to-r from-amber-300 to-amber-400 rounded-t-3xl flex items-center justify-center"><i data-lucide="newspaper" class="w-10 h-10 text-slate-900"></i></div>`}
         <div class="p-5 space-y-3">
