@@ -5816,8 +5816,31 @@
       const closeBtn = el('button', 'absolute top-4 right-4 w-10 h-10 rounded-full bg-white/90 text-slate-900 font-extrabold text-sm flex items-center justify-center shadow', '✕');
       closeBtn.type = 'button';
       closeBtn.onclick = () => lb.remove();
+      const saveBtn = el('button', 'absolute bottom-6 left-1/2 -translate-x-1/2 px-6 py-3 rounded-full bg-[#FFC82C] text-slate-900 font-extrabold text-sm flex items-center gap-2 shadow-xl active:scale-95 transition', '⬇ ပုံသိမ်းမည်');
+      saveBtn.type = 'button';
+      saveBtn.onclick = async (ev) => {
+        ev.stopPropagation();
+        const ext = (srcUrl.match(/data:image\/(\w+)/) || srcUrl.match(/\.(jpe?g|png|webp)(?:\?|$)/i) || [])[1] || 'jpg';
+        const fname = 'seinmyanaychi-photo-' + Date.now() + '.' + ext.replace('jpeg', 'jpg');
+        try {
+          let href = srcUrl;
+          if (!srcUrl.startsWith('data:')) {
+            const resp = await fetch(srcUrl);
+            if (!resp.ok) throw new Error('fetch failed');
+            href = URL.createObjectURL(await resp.blob());
+          }
+          const a = document.createElement('a');
+          a.href = href; a.download = fname;
+          document.body.append(a); a.click(); a.remove();
+          if (href.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(href), 4000);
+          showToast('ပုံ သိမ်းဆည်းပြီးပါပြီ');
+        } catch (e) {
+          window.open(srcUrl, '_blank');
+          showToast('ပုံကို ကြာကြာဖိ၍ သိမ်းပါ', 'info');
+        }
+      };
       lb.onclick = (ev) => { if (ev.target === lb) lb.remove(); };
-      lb.append(img, closeBtn);
+      lb.append(img, closeBtn, saveBtn);
       document.body.append(lb);
     }
 
@@ -6859,7 +6882,7 @@
     // Auto-Update Checker: keeps all users on the latest deployed version using the exact same link.
     // Whenever you deploy a new index.html, bump APP_VERSION (e.g. '2026.12.26.2').
     (function initAutoUpdater() {
-      const APP_VERSION = '2026.12.29.8';
+      const APP_VERSION = '2026.12.29.9';
       window.SMNC_APP_VERSION = APP_VERSION;
       if (!/^https?:$/.test(location.protocol)) return;
 
