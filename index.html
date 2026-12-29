@@ -6584,7 +6584,7 @@
     // Auto-Update Checker: keeps all users on the latest deployed version using the exact same link.
     // Whenever you deploy a new index.html, bump APP_VERSION (e.g. '2026.12.26.2').
     (function initAutoUpdater() {
-      const APP_VERSION = '2026.12.26.4';
+      const APP_VERSION = '2026.12.29.1';
       window.SMNC_APP_VERSION = APP_VERSION;
       if (!/^https?:$/.test(location.protocol)) return;
 
@@ -6657,6 +6657,91 @@
     if(navigator.share) navigator.share({title:name,url:url});
     else if(navigator.clipboard) navigator.clipboard.writeText(url);
   };
+})();
+</script>
+
+<script>
+// App icon badge (Badging API): red count on installed app icon for
+// unread news + unseen new products + unread chat messages.
+// Clears as the user views news / storefront products / chat threads.
+(function(){
+  var SEEN_KEY='smnc_seen_product_ids_v1';
+  var startedAt=Date.now();
+  function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+  function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+  function productIds(){
+    try{return (state.products||[]).map(function(p){return String(p.id);});}catch(e){return [];}
+  }
+  function seenProducts(){
+    var raw=lsGet(SEEN_KEY);
+    if(raw===null){
+      // First run: seed with current products once cloud list arrived
+      // (or after 10s) so existing products do not all count as new.
+      var cloudReadyProducts=false;
+      try{cloudReadyProducts=!!(typeof cloudLoaded!=='undefined'&&cloudLoaded.products);}catch(e){}
+      if(cloudReadyProducts||Date.now()-startedAt>10000){
+        lsSet(SEEN_KEY,JSON.stringify(productIds()));
+        return new Set(productIds());
+      }
+      return null; // not seeded yet: count 0 for now
+    }
+    try{return new Set(JSON.parse(raw)||[]);}catch(e){return new Set();}
+  }
+  function markProductsSeen(){
+    if(lsGet(SEEN_KEY)===null)return;
+    lsSet(SEEN_KEY,JSON.stringify(productIds()));
+  }
+  function unreadNews(){
+    try{
+      if(!Array.isArray(state.readNewsIds))return 0;
+      var read=new Set(state.readNewsIds);
+      return (state.news||[]).filter(function(n){return !read.has(n.id);}).length;
+    }catch(e){return 0;}
+  }
+  function unseenProducts(){
+    var seen=seenProducts();
+    if(seen===null)return 0;
+    return productIds().filter(function(id){return !seen.has(id);}).length;
+  }
+  function unreadChats(){
+    try{
+      if(typeof cloudReady!=='undefined'&&cloudReady){
+        if(typeof isOwner!=='undefined'&&isOwner){
+          return (typeof allChats!=='undefined'?allChats:[]).filter(function(c){return c.unreadOwner;}).length;
+        }
+        return (typeof myChat!=='undefined'&&myChat&&myChat.unreadCustomer)?1:0;
+      }
+      var chats=(state.localChats||[]);
+      if(typeof isOwner!=='undefined'&&isOwner){
+        return chats.filter(function(c){return c.unreadOwner;}).length;
+      }
+      var mine=chats.find(function(c){return c.id===state.myLocalChatId;})||chats[0];
+      return (mine&&mine.unreadCustomer)?1:0;
+    }catch(e){return 0;}
+  }
+  var lastCount=-1;
+  function updateAppBadge(){
+    try{
+      // Viewing the storefront = products viewed -> mark seen.
+      if(document.visibilityState==='visible'&&typeof currentView!=='undefined'&&currentView==='storefront'){
+        markProductsSeen();
+      }
+      var count=unreadNews()+unseenProducts()+unreadChats();
+      if(count===lastCount)return count;
+      lastCount=count;
+      if('setAppBadge' in navigator){
+        if(count>0){var p=navigator.setAppBadge(count);if(p&&p.catch)p.catch(function(){});}
+        else if('clearAppBadge' in navigator){var q=navigator.clearAppBadge();if(q&&q.catch)q.catch(function(){});}
+      }
+      return count;
+    }catch(e){return 0;}
+  }
+  window.smncUpdateAppBadge=updateAppBadge;
+  updateAppBadge();
+  setInterval(updateAppBadge,3000);
+  document.addEventListener('visibilitychange',updateAppBadge);
+  window.addEventListener('focus',updateAppBadge);
+  document.addEventListener('click',function(){setTimeout(updateAppBadge,600);},true);
 })();
 </script>
 </body>
