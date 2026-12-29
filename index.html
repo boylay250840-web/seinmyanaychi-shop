@@ -1878,7 +1878,11 @@
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed.orders)) parsed.orders = parsed.orders.filter(o => !['09254444257','09778899112'].includes(o.phone));
         if (!parsed.news) parsed.news = JSON.parse(JSON.stringify(DEFAULT_STATE.news));
-        DEFAULT_STATE.news.forEach(dn=>{ const ex=parsed.news.find(n=>n.id===dn.id); if(!ex) parsed.news.unshift(dn); else if(['fb-peanut-rust-20261227','n1','n2','n3','n4'].includes(dn.id)) ex.image = dn.image; });
+        if (!Array.isArray(parsed.deletedNewsIds)) parsed.deletedNewsIds = [];
+        if (!parsed.newsOverrides || typeof parsed.newsOverrides !== 'object') parsed.newsOverrides = {};
+        DEFAULT_STATE.news.forEach(dn=>{ if (parsed.deletedNewsIds.includes(dn.id)) return; const ex=parsed.news.find(n=>n.id===dn.id); if(!ex) parsed.news.unshift(dn); else if(['fb-peanut-rust-20261227','n1','n2','n3','n4'].includes(dn.id) && !parsed.newsOverrides[dn.id]) ex.image = dn.image; });
+        parsed.news = parsed.news.filter(n => !parsed.deletedNewsIds.includes(n.id)).map(n => parsed.newsOverrides[n.id] ? { ...n, ...parsed.newsOverrides[n.id] } : n);
+        Object.values(parsed.newsOverrides).forEach(o => { if (!parsed.deletedNewsIds.includes(o.id) && !parsed.news.find(n => n.id === o.id)) parsed.news.unshift(o); });
         if (!Array.isArray(parsed.readNewsIds) || !parsed.readNewsFix20261229) {
           const maxT = Math.max(0, ...(parsed.news || []).map(n => Date.parse(n.date || '') || 0));
           parsed.readNewsIds = (parsed.news || []).filter(n => (Date.parse(n.date || '') || 0) < maxT).map(n => n.id);
@@ -2484,6 +2488,16 @@
         .sort((a, b) => (newsDateValue(b.n) - newsDateValue(a.n)) || (a.i - b.i))
         .map(x => x.n);
     }
+    function applyNewsLocalOverrides() {
+      if (!Array.isArray(state.deletedNewsIds)) state.deletedNewsIds = [];
+      if (!state.newsOverrides || typeof state.newsOverrides !== 'object') state.newsOverrides = {};
+      const del = new Set(state.deletedNewsIds);
+      state.news = (state.news || []).filter(n => !del.has(n.id))
+        .map(n => state.newsOverrides[n.id] ? { ...n, ...state.newsOverrides[n.id] } : n);
+      Object.values(state.newsOverrides).forEach(o => {
+        if (!del.has(o.id) && !state.news.find(n => n.id === o.id)) state.news.unshift(o);
+      });
+    }
     function readNewsSet() {
       if (!Array.isArray(state.readNewsIds)) state.readNewsIds = [];
       return new Set(state.readNewsIds);
@@ -2553,7 +2567,7 @@
         return `<button type="button" data-news-cat="${c}" class="px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition ${active ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200'}">${c}</button>`;
       }).join('');
 
-      DEFAULT_STATE.news.forEach(dn=>{ const ex=(state.news||[]).find(n=>n.id===dn.id); if(!ex) (state.news=state.news||[]).unshift(dn); else if(dn.id==='tiktok-soemoejuly77' || ['fb-peanut-rust-20261227','n1','n2','n3','n4'].includes(dn.id)) ex.image=dn.image; }); let list = sortedNews();
+      DEFAULT_STATE.news.forEach(dn=>{ if((state.deletedNewsIds||[]).includes(dn.id)) return; const ex=(state.news||[]).find(n=>n.id===dn.id); if(!ex) (state.news=state.news||[]).unshift(dn); else if(dn.id==='tiktok-soemoejuly77' || ['fb-peanut-rust-20261227','n1','n2','n3','n4'].includes(dn.id)) ex.image=dn.image; }); applyNewsLocalOverrides(); let list = sortedNews();
       if (newsCategoryFilter !== 'အားလုံး') list = list.filter(n => n.category === newsCategoryFilter);
       if (newsSearchQuery.trim()) {
         const q = newsSearchQuery.toLowerCase();
@@ -2620,7 +2634,8 @@
     }
 
     function renderAdminNews() {
-      DEFAULT_STATE.news.forEach(dn=>{ const ex=(state.news||[]).find(n=>n.id===dn.id); if(!ex) (state.news=state.news||[]).unshift(dn); else if(['fb-peanut-rust-20261227','n1','n2','n3','n4'].includes(dn.id)) ex.image = dn.image; });
+      DEFAULT_STATE.news.forEach(dn=>{ if((state.deletedNewsIds||[]).includes(dn.id)) return; const ex=(state.news||[]).find(n=>n.id===dn.id); if(!ex) (state.news=state.news||[]).unshift(dn); else if(['fb-peanut-rust-20261227','n1','n2','n3','n4'].includes(dn.id)) ex.image = dn.image; });
+      applyNewsLocalOverrides();
       const list = sortedNews();
       document.getElementById('admin-news-count').textContent = `သတင်း ${list.length} ပုဒ်`;
       document.getElementById('admin-news-list').innerHTML = list.length === 0
@@ -4009,12 +4024,17 @@
         body: document.getElementById('news-body').value.trim(),
         image: editedNewsImage
       };
+      if (!state.newsOverrides || typeof state.newsOverrides !== 'object') state.newsOverrides = {};
       if (id) {
         const idx = state.news.findIndex(x => x.id === id);
         if (idx >= 0) state.news[idx] = { ...state.news[idx], ...payload };
+        state.newsOverrides[id] = { id, ...payload };
+        state.deletedNewsIds = (state.deletedNewsIds || []).filter(x => x !== id);
         showToast('သတင်းပြင်ဆင်ပြီးပါပြီ');
       } else {
-        state.news.unshift({ id: 'n' + Date.now(), ...payload });
+        const entry = { id: 'n' + Date.now(), ...payload };
+        state.news.unshift(entry);
+        state.newsOverrides[entry.id] = entry;
         showToast('သတင်းအသစ် တင်ပြီးပါပြီ');
       }
       saveState();
@@ -4475,6 +4495,9 @@
         const n = (state.news || []).find(x => x.id === nid);
         if (!n) return;
         openConfirm('သတင်းဖျက်မည်လား?', `"${n.title}" ကို ဖျက်ပါမည်။`, () => {
+          if (!Array.isArray(state.deletedNewsIds)) state.deletedNewsIds = [];
+          if (!state.deletedNewsIds.includes(nid)) state.deletedNewsIds.push(nid);
+          if (state.newsOverrides) delete state.newsOverrides[nid];
           state.news = state.news.filter(x => x.id !== nid); saveState(); renderAll(); showToast('သတင်းဖျက်ပြီးပါပြီ', 'info');
         });
         return;
@@ -6255,7 +6278,7 @@
         if (q.metadata.fromCache && q.empty) return;
         apply(name, () => {
           q.docs.forEach(d => cloudCache[name + '/' + d.id] = JSON.stringify(d.data()));
-          if (!q.empty) { state[name] = q.docs.map(d => d.data()); if(name==='news'){ DEFAULT_STATE.news.forEach(dn=>{ if(!state.news.find(n=>n.id===dn.id)) state.news.unshift(dn); }); } }
+          if (!q.empty) { state[name] = q.docs.map(d => d.data()); if(name==='news'){ DEFAULT_STATE.news.forEach(dn=>{ if(!(state.deletedNewsIds||[]).includes(dn.id) && !state.news.find(n=>n.id===dn.id)) state.news.unshift(dn); }); applyNewsLocalOverrides(); } }
         });
       }, cloudFail)));
       const orders = isOwner ? cloudCol('orders') : cloudCol('orders').where('uid', '==', cloudUser.uid);
@@ -6726,7 +6749,7 @@
     // Auto-Update Checker: keeps all users on the latest deployed version using the exact same link.
     // Whenever you deploy a new index.html, bump APP_VERSION (e.g. '2026.12.26.2').
     (function initAutoUpdater() {
-      const APP_VERSION = '2026.12.29.4';
+      const APP_VERSION = '2026.12.29.5';
       window.SMNC_APP_VERSION = APP_VERSION;
       if (!/^https?:$/.test(location.protocol)) return;
 
