@@ -546,8 +546,8 @@
                 <i data-lucide="phone" class="w-3.5 h-3.5 text-amber-600"></i>
                 <span id="hero-phone-label">09799374414</span>
               </a>
-              <a id="btn-header-viber" href="viber://chat?number=%2B95943165860" title="Viber" aria-label="Viber ဖြင့် ဆက်သွယ်ရန်" class="inline-flex items-center justify-center w-7 h-7 rounded-full shadow-xs active:scale-95 transition" style="background:#7360F2">
-                <svg viewBox="0 0 24 24" class="w-4.5 h-4.5" width="18" height="18" fill="none" aria-hidden="true"><path d="M12 2.5c5.2 0 9.5 3.9 9.5 8.7 0 4.8-4.3 8.7-9.5 8.7-1 0-2-.15-2.9-.43L5 21.5l.9-3.1C3.9 16.9 2.5 14.2 2.5 11.2 2.5 6.4 6.8 2.5 12 2.5Z" fill="#fff" opacity=".22"/><path d="M8.1 6.2c.3-.7 1.2-.9 1.8-.4l1.1 1c.5.4.6 1.1.3 1.6l-.7 1c.7 1.3 1.9 2.5 3.2 3.2l1-.7c.5-.3 1.2-.2 1.6.3l1 1.1c.5.6.3 1.5-.4 1.8-2.8 1.3-8-2.4-9.3-5.2-.4-.9-.2-2 .4-2.7Z" fill="#fff"/><path d="M14.6 6.4c1.5.5 2.5 1.6 3 3M14.6 8.7c.8.3 1.3.9 1.5 1.7" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg>
+              <a id="btn-header-viber" href="viber://chat?number=%2B95943165860" title="Viber" aria-label="Viber ဖြင့် ဆက်သွယ်ရန်" class="inline-flex items-center justify-center gap-1 h-8 px-2.5 rounded-full shadow-xs active:scale-95 transition text-white text-[11px] font-extrabold" style="background:#7360F2">
+                <svg viewBox="0 0 24 24" class="w-4.5 h-4.5" width="18" height="18" fill="none" aria-hidden="true"><path d="M12 2.5c5.2 0 9.5 3.9 9.5 8.7 0 4.8-4.3 8.7-9.5 8.7-1 0-2-.15-2.9-.43L5 21.5l.9-3.1C3.9 16.9 2.5 14.2 2.5 11.2 2.5 6.4 6.8 2.5 12 2.5Z" fill="#fff" opacity=".22"/><path d="M8.1 6.2c.3-.7 1.2-.9 1.8-.4l1.1 1c.5.4.6 1.1.3 1.6l-.7 1c.7 1.3 1.9 2.5 3.2 3.2l1-.7c.5-.3 1.2-.2 1.6.3l1 1.1c.5.6.3 1.5-.4 1.8-2.8 1.3-8-2.4-9.3-5.2-.4-.9-.2-2 .4-2.7Z" fill="#fff"/><path d="M14.6 6.4c1.5.5 2.5 1.6 3 3M14.6 8.7c.8.3 1.3.9 1.5 1.7" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></svg><span>Viber</span>
               </a>
             </div>
           </div>
@@ -6956,7 +6956,7 @@
     // Auto-Update Checker: keeps all users on the latest deployed version using the exact same link.
     // Whenever you deploy a new index.html, bump APP_VERSION (e.g. '2026.12.26.2').
     (function initAutoUpdater() {
-      const APP_VERSION = '2026.12.29.16';
+      const APP_VERSION = '2026.12.29.17';
       window.SMNC_APP_VERSION = APP_VERSION;
       if (!/^https?:$/.test(location.protocol)) return;
 
@@ -6996,8 +6996,11 @@
               const activeTag = (document.activeElement && document.activeElement.tagName || '').toUpperCase();
               const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag);
               const checkoutOpen = !document.getElementById('modal-checkout')?.classList.contains('hidden');
-              if (!isTyping && !checkoutOpen && typeof currentView !== 'undefined' && currentView !== 'admin') {
-                showUpdateBanner(remoteVer);
+              if (!isTyping && !checkoutOpen) {
+                sessionStorage.setItem('smnc_reloaded_ver', remoteVer);
+                const u = new URL(location.href);
+                u.searchParams.set('v', remoteVer);
+                location.replace(u.toString());
               } else {
                 showUpdateBanner(remoteVer);
               }
