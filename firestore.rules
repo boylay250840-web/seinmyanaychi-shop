@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email == 'OWNER_EMAIL_HERE'
+        && request.auth.token.email_verified == true;
+    }
+    match /shops/sein_mya_nay_chi {
+      allow read: if true;
+      allow write: if isOwner();
+      match /products/{id} { allow read: if true; allow write: if isOwner(); }
+      match /news/{id} { allow read: if true; allow write: if isOwner(); }
+      match /orders/{id} {
+        allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+        allow read, update: if isOwner() || (request.auth != null && resource.data.uid == request.auth.uid);
+        allow delete: if isOwner();
+      }
+      match /chats/{uid} {
+        allow read, write: if isOwner() || (request.auth != null && request.auth.uid == uid);
+        match /messages/{mid} {
+          allow read: if isOwner() || (request.auth != null && request.auth.uid == uid);
+          allow create: if isOwner() || (request.auth != null && request.auth.uid == uid && request.resource.data.sender == 'customer');
+          allow update, delete: if isOwner();
+        }
+      }
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}
