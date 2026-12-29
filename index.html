@@ -5288,7 +5288,9 @@
       if (!cloudReady || !cloudUser || applyingRemote) return;
       if (isOwner) {
         if (cloudLoaded.settings) {
-          const { adminPin, adminPinHash, tgBotToken, tgChatId, viberBotToken, viberReceiverId, ...pub } = state.settings;
+          const { adminPin, adminPinHash, tgBotToken, tgChatId, viberBotToken, viberReceiverId, alertServerSecret, ...pub } = state.settings;
+          pub.deletedNewsIds = state.deletedNewsIds || [];
+          pub.newsOverrides = state.newsOverrides || {};
           writeDoc('settings', cloudDb.doc(CLOUD_ROOT), plain(pub))?.catch(() => {});
         }
         ['products', 'news'].forEach(name => {
@@ -6271,7 +6273,11 @@
           if (!s.exists) return;
           const d = s.data(); // older versions kept everything in this one document
           if (!d.settings) cloudCache.settings = JSON.stringify(d);
-          state.settings = { ...state.settings, ...(d.settings || d) };
+          const sd = d.settings || d;
+          state.settings = { ...state.settings, ...sd };
+          if (Array.isArray(sd.deletedNewsIds)) state.deletedNewsIds = [...new Set([...(state.deletedNewsIds || []), ...sd.deletedNewsIds])];
+          if (sd.newsOverrides && typeof sd.newsOverrides === 'object') state.newsOverrides = { ...(state.newsOverrides || {}), ...sd.newsOverrides };
+          if (typeof applyNewsLocalOverrides === 'function') applyNewsLocalOverrides();
         });
       }, cloudFail)];
       ['products', 'news'].forEach(name => cloudUnsubs.push(cloudCol(name).onSnapshot(q => {
@@ -6749,7 +6755,7 @@
     // Auto-Update Checker: keeps all users on the latest deployed version using the exact same link.
     // Whenever you deploy a new index.html, bump APP_VERSION (e.g. '2026.12.26.2').
     (function initAutoUpdater() {
-      const APP_VERSION = '2026.12.29.5';
+      const APP_VERSION = '2026.12.29.6';
       window.SMNC_APP_VERSION = APP_VERSION;
       if (!/^https?:$/.test(location.protocol)) return;
 
