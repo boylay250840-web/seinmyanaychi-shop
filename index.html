@@ -2468,7 +2468,7 @@
     function renderNewsSlideshow() {
       const box = document.getElementById('hero-news-slideshow');
       if (!box) return;
-      const list = state.news || [];
+      const list = sortedNews();
       if (list.length === 0) {
         box.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">သတင်းမရှိသေးပါ</div>`;
         return;
