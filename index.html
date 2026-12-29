@@ -364,7 +364,7 @@
       animation: splashTextUp 0.6s ease-out 0.9s forwards;
     }
     .splash-bar-fill {
-      animation: splashBarFill 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: splashBarFill 3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     /* === Video-Inspired UI Layout (Original Golden-Yellow Palette) === */
@@ -4648,9 +4648,9 @@
         if (dismissed || !splashEl) return;
         dismissed = true;
         splashEl.classList.add('hide');
-        setTimeout(() => { splashEl.style.display = 'none'; }, 280);
+        setTimeout(() => { splashEl.style.display = 'none'; }, 500);
       };
-      const splashTimer = setTimeout(hideSplash, 650);
+      const splashTimer = setTimeout(hideSplash, 3000);
       if (skipBtn) {
         skipBtn.addEventListener('click', () => {
           clearTimeout(splashTimer);
@@ -6948,7 +6948,7 @@
     // Auto-Update Checker: keeps all users on the latest deployed version using the exact same link.
     // Whenever you deploy a new index.html, bump APP_VERSION (e.g. '2026.12.26.2').
     (function initAutoUpdater() {
-      const APP_VERSION = '2026.12.29.12';
+      const APP_VERSION = '2026.12.29.13';
       window.SMNC_APP_VERSION = APP_VERSION;
       if (!/^https?:$/.test(location.protocol)) return;
 
