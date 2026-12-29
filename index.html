@@ -110,7 +110,7 @@
     .slide-leaving {
       opacity: 0 !important;
       transform: translateX(-16px) scale(0.995) !important;
-      transition: opacity 0.34s ease, transform 0.34s ease !important;
+      transition: opacity 0.8s ease-in-out, transform 0.8s ease-in-out !important;
       pointer-events: none;
     }
 
@@ -224,7 +224,7 @@
     }
 
     .slide-enter {
-      animation: slideCardIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation: slideCardIn 1.6s ease-in-out both;
       will-change: opacity, transform;
     }
 
@@ -2622,7 +2622,7 @@
       if (!box || !cur || newsSlideFading || document.hidden) { renderNewsSlideshowInner(); return; }
       newsSlideFading = true;
       cur.classList.add('slide-leaving');
-      setTimeout(() => { newsSlideFading = false; renderNewsSlideshowInner(); scheduleLucideIcons(); }, 340);
+      setTimeout(() => { newsSlideFading = false; renderNewsSlideshowInner(); scheduleLucideIcons(); }, 800);
     }
     function renderNewsSlideshowInner() {
       const box = document.getElementById('hero-news-slideshow');
@@ -2664,7 +2664,7 @@
           <div class="flex items-center justify-between pt-2.5 mt-2 border-t border-amber-200/50">
             <div class="flex items-center gap-1.5">
               ${list.map((_, i) => `
-                <button type="button" data-slide-dot="${i}" aria-label="Slide ${i + 1}" class="h-1.5 rounded-full transition-all duration-500 ${i === newsSlideIdx ? 'w-5 bg-slate-900' : 'w-1.5 bg-slate-300 hover:bg-slate-400'}"></button>
+                <button type="button" data-slide-dot="${i}" aria-label="Slide ${i + 1}" class="h-1.5 rounded-full transition-all duration-1000 ${i === newsSlideIdx ? 'w-5 bg-slate-900' : 'w-1.5 bg-slate-300 hover:bg-slate-400'}"></button>
               `).join('')}
             </div>
             <div class="flex items-center gap-1">
@@ -2686,7 +2686,7 @@
           newsSlideIdx = (newsSlideIdx + 1) % (state.news || []).length;
           renderNewsSlideshow();
           scheduleLucideIcons();
-        }, 6000);
+        }, 9000);
       }
     }
 
@@ -6948,7 +6948,7 @@
     // Auto-Update Checker: keeps all users on the latest deployed version using the exact same link.
     // Whenever you deploy a new index.html, bump APP_VERSION (e.g. '2026.12.26.2').
     (function initAutoUpdater() {
-      const APP_VERSION = '2026.12.29.11';
+      const APP_VERSION = '2026.12.29.12';
       window.SMNC_APP_VERSION = APP_VERSION;
       if (!/^https?:$/.test(location.protocol)) return;
 
