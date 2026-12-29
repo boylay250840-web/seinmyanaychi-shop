@@ -1187,6 +1187,18 @@
                 <p class="text-[10px] text-slate-500 leading-snug">ထည့်ထားပါက အော်ဒါအသစ်ဝင်လျှင် Viber သို့ ချက်ချင်း အသိပေးပါမည်။ Token ကို partners.viber.com မှာ Bot ဖန်တီးပြီး ရယူပါ။ Receiver ID က Bot ကို Viber ကနေ စာပို့မှ ရပါမည်။ (Token ကို Cloud public settings ထဲသို့ မပို့ပါ)</p>
               </div>
 
+              <div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="block text-xs font-extrabold text-slate-900">Alert Server (ဝယ်သူအော်ဒါတိုင်း သတိပေးရန်)</label>
+                  <button id="btn-test-alert-server" type="button" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition">စမ်းပို့ကြည့်မည်</button>
+                </div>
+                <div class="space-y-1.5">
+                  <input id="set-alert-server-url" type="url" autocomplete="off" placeholder="Alert Server URL (ဥပမာ - https://smnc-order-alert.xxx.workers.dev)" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+                  <input id="set-alert-server-secret" type="password" autocomplete="off" placeholder="Alert Server Secret" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+                </div>
+                <p class="text-[10px] text-slate-500 leading-snug">ထည့်ထားပါက ဝယ်သူဖုန်းက အော်ဒါတင်လည်း server ကနေ Telegram + Viber သို့ သတိပေးပါမည်။ URL/Secret ကို customer ဖုန်းများသို့ sync လုပ်ပေးပါသည် (Bot Token များ မပါပါ)။</p>
+              </div>
+
               <div class="p-3 rounded-2xl bg-blue-50/70 border border-blue-200 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <div class="text-[11px] font-extrabold text-slate-900">Cloud ချိတ်ဆက်မှု အခြေအနေ</div>
@@ -3791,6 +3803,10 @@
       if (viberTokenEl) viberTokenEl.value = (state.settings && state.settings.viberBotToken) || '';
       const viberReceiverEl = document.getElementById('set-viber-receiver');
       if (viberReceiverEl) viberReceiverEl.value = (state.settings && state.settings.viberReceiverId) || '';
+      const alertUrlEl = document.getElementById('set-alert-server-url');
+      if (alertUrlEl) alertUrlEl.value = (state.settings && state.settings.alertServerUrl) || '';
+      const alertSecretEl = document.getElementById('set-alert-server-secret');
+      if (alertSecretEl) alertSecretEl.value = (state.settings && state.settings.alertServerSecret) || '';
       if (typeof updateCloudStatusUi === 'function') updateCloudStatusUi();
       const vTitleEl = document.getElementById('set-howto-video-title');
       if (vTitleEl) vTitleEl.value = state.settings.howtoVideoTitle || 'မှာယူပုံအဆင့်ဆင့် ရှင်းလင်းချက် ဗီဒီယို';
@@ -4165,8 +4181,7 @@
       document.getElementById('checkout-form').reset();
       document.getElementById('modal-checkout').classList.add('hidden');
       saveState();
-      if (typeof sendTelegramOrderAlert === 'function') sendTelegramOrderAlert(newOrder);
-      if (typeof sendViberOrderAlert === 'function') sendViberOrderAlert(newOrder);
+      if (typeof sendOrderAlerts === 'function') sendOrderAlerts(newOrder);
       switchView('my-orders');
       showToast(paymentType === 'COD' && newOrder.depositAmount <= 0
         ? 'အော်ဒါတင်ပြီးပါပြီ • ဆိုင်ရှင်မှ အတည်ပြုပေးပါမည်'
@@ -4224,7 +4239,9 @@
         tgBotToken: ((document.getElementById('set-tg-token') || {}).value || '').trim(),
         tgChatId: ((document.getElementById('set-tg-chat-id') || {}).value || '').trim(),
         viberBotToken: ((document.getElementById('set-viber-token') || {}).value || '').trim(),
-        viberReceiverId: ((document.getElementById('set-viber-receiver') || {}).value || '').trim()
+        viberReceiverId: ((document.getElementById('set-viber-receiver') || {}).value || '').trim(),
+        alertServerUrl: ((document.getElementById('set-alert-server-url') || {}).value || '').trim().replace(/\/$/, ''),
+        alertServerSecret: ((document.getElementById('set-alert-server-secret') || {}).value || '').trim()
       };
       saveState(); renderHeaderAndBadges(); showToast('ဆက်တင် သိမ်းဆည်းပြီးပါပြီ');
     });
@@ -6553,6 +6570,43 @@
       });
     }
 
+    // --- Alert Server (server-side Telegram + Viber for every customer order) ---
+    function sendServerOrderAlert(order, urlOverride, secretOverride) {
+      const url = String(urlOverride ?? (state.settings && state.settings.alertServerUrl) ?? '').trim().replace(/\/$/, '');
+      const secret = String(secretOverride ?? (state.settings && state.settings.alertServerSecret) ?? '').trim();
+      if (!url || !secret) return Promise.resolve(false);
+      const payload = order && order.test ? { id: 'TEST', test: true, items: [{ name: 'test', qty: 1, price: 0 }] }
+        : { ...order, items: (order.items || []).map(({ image, ...i }) => i) };
+      return fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Alert-Secret': secret },
+        body: JSON.stringify(payload)
+      }).then(r => r.ok).catch(() => false);
+    }
+
+    async function sendOrderAlerts(order) {
+      const viaServer = await sendServerOrderAlert(order).catch(() => false);
+      if (viaServer) return;
+      if (typeof sendTelegramOrderAlert === 'function') sendTelegramOrderAlert(order);
+      if (typeof sendViberOrderAlert === 'function') sendViberOrderAlert(order);
+    }
+
+    const testAlertBtn = document.getElementById('btn-test-alert-server');
+    if (testAlertBtn) {
+      testAlertBtn.addEventListener('click', async () => {
+        const url = ((document.getElementById('set-alert-server-url') || {}).value || '').trim();
+        const secret = ((document.getElementById('set-alert-server-secret') || {}).value || '').trim();
+        if (!url || !secret) {
+          showToast('Alert Server URL နှင့် Secret နှစ်ခုလုံး ထည့်ပေးပါ', 'error');
+          return;
+        }
+        testAlertBtn.disabled = true;
+        const ok = await sendServerOrderAlert({ test: true }, url, secret);
+        testAlertBtn.disabled = false;
+        showToast(ok ? 'Alert Server စမ်းသပ်စာ ပို့ပြီးပါပြီ' : 'Alert Server ပို့၍မရပါ — URL/Secret ပြန်စစ်ပါ', ok ? 'success' : 'error');
+      });
+    }
+
     const cancelPinBtn = document.getElementById('btn-cancel-admin-pin');
     if (cancelPinBtn) {
       cancelPinBtn.addEventListener('click', () => {
@@ -6671,7 +6725,7 @@
     // Auto-Update Checker: keeps all users on the latest deployed version using the exact same link.
     // Whenever you deploy a new index.html, bump APP_VERSION (e.g. '2026.12.26.2').
     (function initAutoUpdater() {
-      const APP_VERSION = '2026.12.29.2';
+      const APP_VERSION = '2026.12.29.3';
       window.SMNC_APP_VERSION = APP_VERSION;
       if (!/^https?:$/.test(location.protocol)) return;
 
