@@ -2259,14 +2259,20 @@
 
     // ==================== Android back-button navigation (History API) ====================
     // Back closes the top modal/chat first, then returns to the main (storefront) page.
-    // Back on the main page exits the app normally. Each sub-view/modal pushes one
-    // history entry; manual closes consume their entry so no double-push loops occur.
+    // One Back press NEVER exits the app from anywhere: a guard history entry always
+    // sits under the sub-view entries. Back on the main page consumes the guard, shows
+    // a toast, and re-arms the guard; only a second Back within 2s actually exits.
     const navStack = []; // {type:'view'|'modal', id}
     let navSuppressPop = 0;
     let navApplyingPop = false;
-    try { history.replaceState({ smncNav: 'main' }, ''); } catch (e) {}
+    let navExitArmedAt = 0;
+    try {
+      history.replaceState({ smncNav: 'main' }, '');
+      history.pushState({ smncNav: 'guard' }, '');
+    } catch (e) {}
 
     function navPush(type, id) {
+      navExitArmedAt = 0;
       if (navStack.some(e => e.type === type && e.id === id)) return;
       navStack.push({ type, id });
       try { history.pushState({ smncNav: type + ':' + id }, ''); } catch (e) {}
@@ -2290,7 +2296,17 @@
       navApplyingPop = true;
       try {
         if (!entry) {
-          if (currentView !== 'storefront') switchView('storefront', { fromPop: true });
+          if (currentView !== 'storefront') {
+            switchView('storefront', { fromPop: true });
+            try { history.pushState({ smncNav: 'guard' }, ''); } catch (e) {}
+          } else if (Date.now() - navExitArmedAt < 2000) {
+            navExitArmedAt = 0;
+            try { history.back(); } catch (e) {} // second press: really exit
+          } else {
+            navExitArmedAt = Date.now();
+            try { history.pushState({ smncNav: 'guard' }, ''); } catch (e) {}
+            showToast('ထွက်ရန် back ထပ်နှိပ်ပါ', 'info');
+          }
         } else if (entry.type === 'modal') {
           navCloseModalEl(entry.id);
         } else {
@@ -2333,7 +2349,7 @@
       }
       if (!(opts && opts.fromPop) && view !== currentView) {
         if (view === 'storefront') {
-          // Manual return home: unwind view entries so Back on main exits normally.
+          // Manual return home: unwind view entries back onto the guard entry.
           const viewCount = navStack.filter(e => e.type === 'view').length;
           const topIsView = navStack.length && navStack[navStack.length - 1].type === 'view';
           if (viewCount && topIsView) {
@@ -6843,7 +6859,7 @@
     // Auto-Update Checker: keeps all users on the latest deployed version using the exact same link.
     // Whenever you deploy a new index.html, bump APP_VERSION (e.g. '2026.12.26.2').
     (function initAutoUpdater() {
-      const APP_VERSION = '2026.12.29.7';
+      const APP_VERSION = '2026.12.29.8';
       window.SMNC_APP_VERSION = APP_VERSION;
       if (!/^https?:$/.test(location.protocol)) return;
 
