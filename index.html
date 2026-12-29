@@ -1752,7 +1752,7 @@
           date: 'Dec 27, 2026',
           title: 'မြေပဲရွက်မှာ အညိုစက်လေးတွေ တွေ့နေပြီလား?',
           body: 'သံချေးရောဂါ ဖြစ်နိုင်ပါတယ်။ အရွက်အောက်ဘက်ကို စစ်ဆေးပါ။ ဆေးဖျန်းရင် ညနေအေးချိန်မှာ ဖျန်းပါ။ ပစ်တိုင်းထောင် ဆက်သွယ်ရန် — 09782366399၊ 09799374414',
-          image: IMG_ASSETS.ngweYee
+          image: ''
         },
         {
           id: 'n1',
@@ -1760,7 +1760,7 @@
           date: 'Dec 24, 2026',
           title: 'ဆောင်းပဲမျိုးစုံ အပွင့်အသီးအားကောင်းစေရန် ရွက်ဖျန်းအချိန်မှန် အသုံးပြုနည်း',
           body: 'ဆောင်းပဲမျိုးစုံ (မတ်ပဲ၊ ပဲတီစိမ်း၊ ကုလားပဲ) စိုက်ပျိုးရာတွင် အဖူးအပွင့်စတင်ချိန်၌ အပင်အားနည်းခြင်းနှင့် ပွင့်ကြွေခြင်းများ မဖြစ်ပေါ်စေရန် နံနက်အေးချိန် (သို့မဟုတ်) ညနေပိုင်းတွင် ရွက်ဖျန်းမြေဩဇာကို ရေစိုညီအောင် ဖျန်းပေးသင့်ပါသည်။ ငွေရည်၊ ရွှေရည်နှင့် မစ်စတာဘင်း ပင်သန်မြစ်ပွားကို ပုံမှန် ၁၀ ရက်ခြား ဖျန်းပေးခြင်းဖြင့် အသီးတင်နှုန်း ပိုမိုကောင်းမွန်စေပါသည်။',
-          image: IMG_ASSETS.ngweYee
+          image: ''
         },
         {
           id: 'n2',
@@ -1768,7 +1768,7 @@
           date: 'Dec 23, 2026',
           title: 'ယခုတစ်ပတ် ပဲတီစိမ်းနှင့် မတ်ပဲ စျေးကွက်လမ်းကြောင်း အကျဉ်းချုပ်',
           body: 'ရန်ကုန်နှင့် မန္တလေး ကုန်စည်ဒိုင်များတွင် အရည်အသွေးကောင်း ပဲသစ်များ အဝယ်လိုက်လာပြီး စျေးနှုန်းတည်ငြိမ်လျက်ရှိပါသည်။ သီးနှံရိတ်သိမ်းချိန်တွင် အစိုဓာတ်ထိန်းသိမ်းခြင်းနှင့် အလေအလွင့်မရှိအောင် သိုလှောင်ခြင်းဖြင့် စျေးကောင်းရရှိနိုင်ပါသည်။ (စမ်းသပ်သတင်း)',
-          image: IMG_ASSETS.shweYee
+          image: ''
         },
         {
           id: 'n3',
@@ -1776,7 +1776,7 @@
           date: 'Dec 22, 2026',
           title: 'မြေဆီလွှာကျန်းမာရေးနှင့် အကျိုးပြု အဏုဇီဝ EM အသုံးပြုပုံ',
           body: 'စိုက်ခင်းမြေဆီလွှာ အချဉ်ဓာတ်လျော့ကျစေရန်နှင့် သဘာဝမြေဆွေးများ မြန်မြန်ဆွေးမြေ့စေရန် PRO MAX EM (အီးအမ်ပြင်း) ကို ရေနှင့်ရော၍ မြေပြင်ချိန်နှင့် အပင်ကြီးထွားချိန်များတွင် အသုံးပြုနိုင်ပါသည်။ ဂျစ်ပဆမ်မြေဩဇာနှင့် တွဲဖက်အသုံးပြုပါက အမြစ်ဆင်းအား ပိုမိုကောင်းမွန်စေပါသည်။',
-          image: IMG_ASSETS.proMaxEm
+          image: ''
         },
         {
           id: 'n4',
@@ -1784,7 +1784,7 @@
           date: 'Dec 21, 2026',
           title: 'ဆောင်းရာသီ မြူနှင်းကျများချိန် အရွက်ခြောက်ရောဂါ ကြိုတင်ကာကွယ်ရန်',
           body: 'ယခုရက်ပိုင်း အညာဒေသနှင့် မြစ်ဝကျွန်းပေါ်ဒေသများတွင် နံနက်ခင်း မြူနှင်းကျဆင်းမှု များပြားလာနိုင်သဖြင့် ပဲမျိုးစုံနှင့် ဟင်းသီးဟင်းရွက်ခင်းများတွင် ရေစိုများပြီး မှိုရောဂါမဝင်ရောက်စေရန် ခင်းအတွင်း လေဝင်လေထွက်ကောင်းအောင် ဆောင်ရွက်ထားသင့်ပါသည်။',
-          image: IMG_ASSETS.mrBeanBlue
+          image: ''
         }
       ],
       cart: [],
@@ -1878,9 +1878,11 @@
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed.orders)) parsed.orders = parsed.orders.filter(o => !['09254444257','09778899112'].includes(o.phone));
         if (!parsed.news) parsed.news = JSON.parse(JSON.stringify(DEFAULT_STATE.news));
-        DEFAULT_STATE.news.forEach(dn=>{ if(!parsed.news.find(n=>n.id===dn.id)) parsed.news.unshift(dn); });
-        if (!Array.isArray(parsed.readNewsIds)) {
-          parsed.readNewsIds = (parsed.news || []).map(n => n.id);
+        DEFAULT_STATE.news.forEach(dn=>{ const ex=parsed.news.find(n=>n.id===dn.id); if(!ex) parsed.news.unshift(dn); else if(['fb-peanut-rust-20261227','n1','n2','n3','n4'].includes(dn.id)) ex.image = dn.image; });
+        if (!Array.isArray(parsed.readNewsIds) || !parsed.readNewsFix20261229) {
+          const maxT = Math.max(0, ...(parsed.news || []).map(n => Date.parse(n.date || '') || 0));
+          parsed.readNewsIds = (parsed.news || []).filter(n => (Date.parse(n.date || '') || 0) < maxT).map(n => n.id);
+          parsed.readNewsFix20261229 = true;
         }
         if (!Array.isArray(parsed.myOrderIds)) parsed.myOrderIds = [];
         if (!parsed.customerNotes || typeof parsed.customerNotes !== 'object') parsed.customerNotes = {};
@@ -2331,9 +2333,7 @@
       if (typeof updateChatBadges === 'function') updateChatBadges();
       const newsBadge = document.getElementById('news-unread-badge');
       if (newsBadge) {
-        if (!Array.isArray(state.readNewsIds)) {
-          state.readNewsIds = (state.news || []).map(n => n.id);
-        }
+        if (!Array.isArray(state.readNewsIds)) state.readNewsIds = [];
         const readSet = new Set(state.readNewsIds);
         const unreadNewsCount = (state.news || []).filter(n => !readSet.has(n.id)).length;
         newsBadge.textContent = unreadNewsCount;
@@ -2485,7 +2485,7 @@
         .map(x => x.n);
     }
     function readNewsSet() {
-      if (!Array.isArray(state.readNewsIds)) state.readNewsIds = (state.news || []).map(n => n.id);
+      if (!Array.isArray(state.readNewsIds)) state.readNewsIds = [];
       return new Set(state.readNewsIds);
     }
 
@@ -2553,7 +2553,7 @@
         return `<button type="button" data-news-cat="${c}" class="px-3 py-1.5 rounded-full text-[11px] font-bold whitespace-nowrap transition ${active ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-200'}">${c}</button>`;
       }).join('');
 
-      DEFAULT_STATE.news.forEach(dn=>{ const ex=(state.news||[]).find(n=>n.id===dn.id); if(!ex) (state.news=state.news||[]).unshift(dn); else if(dn.id==='tiktok-soemoejuly77') ex.image=dn.image; }); let list = sortedNews();
+      DEFAULT_STATE.news.forEach(dn=>{ const ex=(state.news||[]).find(n=>n.id===dn.id); if(!ex) (state.news=state.news||[]).unshift(dn); else if(dn.id==='tiktok-soemoejuly77' || ['fb-peanut-rust-20261227','n1','n2','n3','n4'].includes(dn.id)) ex.image=dn.image; }); let list = sortedNews();
       if (newsCategoryFilter !== 'အားလုံး') list = list.filter(n => n.category === newsCategoryFilter);
       if (newsSearchQuery.trim()) {
         const q = newsSearchQuery.toLowerCase();
@@ -2620,7 +2620,8 @@
     }
 
     function renderAdminNews() {
-      const list = state.news || [];
+      DEFAULT_STATE.news.forEach(dn=>{ const ex=(state.news||[]).find(n=>n.id===dn.id); if(!ex) (state.news=state.news||[]).unshift(dn); else if(['fb-peanut-rust-20261227','n1','n2','n3','n4'].includes(dn.id)) ex.image = dn.image; });
+      const list = sortedNews();
       document.getElementById('admin-news-count').textContent = `သတင်း ${list.length} ပုဒ်`;
       document.getElementById('admin-news-list').innerHTML = list.length === 0
         ? `<div class="qd-card p-6 text-center text-xs text-slate-400">သတင်းမတင်ရသေးပါ</div>`
@@ -6725,7 +6726,7 @@
     // Auto-Update Checker: keeps all users on the latest deployed version using the exact same link.
     // Whenever you deploy a new index.html, bump APP_VERSION (e.g. '2026.12.26.2').
     (function initAutoUpdater() {
-      const APP_VERSION = '2026.12.29.3';
+      const APP_VERSION = '2026.12.29.4';
       window.SMNC_APP_VERSION = APP_VERSION;
       if (!/^https?:$/.test(location.protocol)) return;
 
