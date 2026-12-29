@@ -1175,6 +1175,18 @@
                 <p class="text-[10px] text-slate-500 leading-snug">ထည့်ထားပါက အော်ဒါအသစ်ဝင်လျှင် Telegram သို့ ချက်ချင်း အသိပေးပါမည်။ (Token ကို Cloud public settings ထဲသို့ မပို့ပါ)</p>
               </div>
 
+              <div class="p-3 rounded-2xl bg-violet-50/70 border border-violet-200 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="block text-xs font-extrabold text-slate-900">Viber အော်ဒါ သတိပေးချက် (Bot Alert)</label>
+                  <button id="btn-test-viber" type="button" class="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[10px] font-bold transition">စမ်းပို့ကြည့်မည်</button>
+                </div>
+                <div class="space-y-1.5">
+                  <input id="set-viber-token" type="password" autocomplete="off" placeholder="Viber Bot Auth Token" class="w-full px-3 py-2 rounded-xl border border-violet-200 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-400" />
+                  <input id="set-viber-receiver" type="text" autocomplete="off" placeholder="Receiver ID (Bot ကို စာပို့ဖူးသူ၏ ID)" class="w-full px-3 py-2 rounded-xl border border-violet-200 bg-white text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-violet-400" />
+                </div>
+                <p class="text-[10px] text-slate-500 leading-snug">ထည့်ထားပါက အော်ဒါအသစ်ဝင်လျှင် Viber သို့ ချက်ချင်း အသိပေးပါမည်။ Token ကို partners.viber.com မှာ Bot ဖန်တီးပြီး ရယူပါ။ Receiver ID က Bot ကို Viber ကနေ စာပို့မှ ရပါမည်။ (Token ကို Cloud public settings ထဲသို့ မပို့ပါ)</p>
+              </div>
+
               <div class="p-3 rounded-2xl bg-blue-50/70 border border-blue-200 flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <div class="text-[11px] font-extrabold text-slate-900">Cloud ချိတ်ဆက်မှု အခြေအနေ</div>
@@ -3775,6 +3787,10 @@
       if (tgTokenEl) tgTokenEl.value = (state.settings && state.settings.tgBotToken) || '';
       const tgChatEl = document.getElementById('set-tg-chat-id');
       if (tgChatEl) tgChatEl.value = (state.settings && state.settings.tgChatId) || '';
+      const viberTokenEl = document.getElementById('set-viber-token');
+      if (viberTokenEl) viberTokenEl.value = (state.settings && state.settings.viberBotToken) || '';
+      const viberReceiverEl = document.getElementById('set-viber-receiver');
+      if (viberReceiverEl) viberReceiverEl.value = (state.settings && state.settings.viberReceiverId) || '';
       if (typeof updateCloudStatusUi === 'function') updateCloudStatusUi();
       const vTitleEl = document.getElementById('set-howto-video-title');
       if (vTitleEl) vTitleEl.value = state.settings.howtoVideoTitle || 'မှာယူပုံအဆင့်ဆင့် ရှင်းလင်းချက် ဗီဒီယို';
@@ -4150,6 +4166,7 @@
       document.getElementById('modal-checkout').classList.add('hidden');
       saveState();
       if (typeof sendTelegramOrderAlert === 'function') sendTelegramOrderAlert(newOrder);
+      if (typeof sendViberOrderAlert === 'function') sendViberOrderAlert(newOrder);
       switchView('my-orders');
       showToast(paymentType === 'COD' && newOrder.depositAmount <= 0
         ? 'အော်ဒါတင်ပြီးပါပြီ • ဆိုင်ရှင်မှ အတည်ပြုပေးပါမည်'
@@ -4205,7 +4222,9 @@
         howtoVideoTitle: ((document.getElementById('set-howto-video-title') || {}).value || '').trim() || 'မှာယူပုံအဆင့်ဆင့် ရှင်းလင်းချက် ဗီဒီယို',
         howtoVideoUrl: ((document.getElementById('set-howto-video-url') || {}).value || '').trim(),
         tgBotToken: ((document.getElementById('set-tg-token') || {}).value || '').trim(),
-        tgChatId: ((document.getElementById('set-tg-chat-id') || {}).value || '').trim()
+        tgChatId: ((document.getElementById('set-tg-chat-id') || {}).value || '').trim(),
+        viberBotToken: ((document.getElementById('set-viber-token') || {}).value || '').trim(),
+        viberReceiverId: ((document.getElementById('set-viber-receiver') || {}).value || '').trim()
       };
       saveState(); renderHeaderAndBadges(); showToast('ဆက်တင် သိမ်းဆည်းပြီးပါပြီ');
     });
@@ -5228,7 +5247,7 @@
       if (!cloudReady || !cloudUser || applyingRemote) return;
       if (isOwner) {
         if (cloudLoaded.settings) {
-          const { adminPin, adminPinHash, tgBotToken, tgChatId, ...pub } = state.settings;
+          const { adminPin, adminPinHash, tgBotToken, tgChatId, viberBotToken, viberReceiverId, ...pub } = state.settings;
           writeDoc('settings', cloudDb.doc(CLOUD_ROOT), plain(pub))?.catch(() => {});
         }
         ['products', 'news'].forEach(name => {
@@ -6485,6 +6504,55 @@
       });
     }
 
+    // --- Viber Bot Order Alert ---
+    // auth_token is sent in the JSON body with a text/plain content type so the
+    // browser makes a simple request (no CORS preflight); Viber replies with
+    // Access-Control-Allow-Origin: * so the result is readable.
+    function sendViberMessage(text, tokenOverride, receiverOverride) {
+      const token = String(tokenOverride ?? (state.settings && state.settings.viberBotToken) ?? '').trim();
+      const receiver = String(receiverOverride ?? (state.settings && state.settings.viberReceiverId) ?? '').trim();
+      if (!token || !receiver) return Promise.resolve(false);
+      return fetch('https://chatapi.viber.com/pa/send_message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ auth_token: token, receiver, type: 'text', text, sender: { name: 'Sein Mya Nay Chi' } })
+      }).then(r => r.json()).then(j => !!(j && j.status === 0)).catch(() => false);
+    }
+
+    function sendViberOrderAlert(order) {
+      if (!order || !state.settings || !state.settings.viberBotToken || !state.settings.viberReceiverId) return;
+      const itemsText = (order.items || []).map(i => `• ${i.name} × ${i.qty}`).join('\n');
+      const total = typeof orderTotal === 'function' ? orderTotal(order) : '';
+      const msg = [
+        `🛒 အော်ဒါအသစ် ဝင်ပါပြီ!`,
+        `Order ID: ${order.id}`,
+        `ဝယ်သူ: ${order.customerName || '-'}`,
+        `ဖုန်း: ${order.phone || '-'}`,
+        `လိပ်စာ: ${[order.address, order.township, order.region].filter(Boolean).join('၊ ') || '-'}`,
+        `ငွေပေးချေမှု: ${order.paymentType || '-'}`,
+        total !== '' ? `စုစုပေါင်း: ${Number(total).toLocaleString()} Ks` : '',
+        itemsText ? `ပစ္စည်းများ:\n${itemsText}` : '',
+        order.note ? `မှတ်ချက်: ${order.note}` : ''
+      ].filter(Boolean).join('\n');
+      sendViberMessage(msg).catch(() => {});
+    }
+
+    const testViberBtn = document.getElementById('btn-test-viber');
+    if (testViberBtn) {
+      testViberBtn.addEventListener('click', async () => {
+        const token = ((document.getElementById('set-viber-token') || {}).value || '').trim();
+        const receiver = ((document.getElementById('set-viber-receiver') || {}).value || '').trim();
+        if (!token || !receiver) {
+          showToast('Viber Bot Token နှင့် Receiver ID နှစ်ခုလုံး ထည့်ပေးပါ', 'error');
+          return;
+        }
+        testViberBtn.disabled = true;
+        const ok = await sendViberMessage('✅ စိန်မြနေခြည် Order App Viber Alert ချိတ်ဆက်မှု အောင်မြင်ပါပြီ။', token, receiver);
+        testViberBtn.disabled = false;
+        showToast(ok ? 'Viber စမ်းသပ်စာ ပို့ပြီးပါပြီ' : 'Viber ပို့၍မရပါ — Token/Receiver ID ပြန်စစ်ပါ', ok ? 'success' : 'error');
+      });
+    }
+
     const cancelPinBtn = document.getElementById('btn-cancel-admin-pin');
     if (cancelPinBtn) {
       cancelPinBtn.addEventListener('click', () => {
@@ -6603,7 +6671,7 @@
     // Auto-Update Checker: keeps all users on the latest deployed version using the exact same link.
     // Whenever you deploy a new index.html, bump APP_VERSION (e.g. '2026.12.26.2').
     (function initAutoUpdater() {
-      const APP_VERSION = '2026.12.29.1';
+      const APP_VERSION = '2026.12.29.2';
       window.SMNC_APP_VERSION = APP_VERSION;
       if (!/^https?:$/.test(location.protocol)) return;
 
