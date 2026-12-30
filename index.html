@@ -1727,6 +1727,14 @@
       orders: [],
       news: [
         {
+          id: 'news-potato-late-blight-20261230',
+          category: 'သီးနှံနည်းပညာ',
+          date: 'Dec 30, 2026',
+          title: "အာလူးရွက်မှာ ရေနာကွက်တွေ တွေ့နေပြီလား? လောင်မဲရောဂါ ဖြစ်နိုင်ပါတယ်",
+          body: "အာလူးရွက်မှာ ရေနာကွက်တွေ တွေ့နေပြီလား?\nလောင်မဲရောဂါ ဖြစ်နိုင်ပါတယ်။\n\nဆောင်းရာသီမှာ\nညအအေး၊ မနက်နှင်းကျ၊\nနေ့ဘက် စိုစွတ်နေရင်\nအာလူးလောင်မဲရောဂါ ပျံ့နှံ့မြန်ပါတယ်။\n\nဘယ်လိုလက္ခဏာ ကြည့်ရမလဲ?\n\n၁။ အရွက်ထိပ်၊ အရွက်နားက စပြီး\nရေနာကွက်လို အစက်တွေ ပေါ်လာတယ်။\n\n၂။ အကွက်တွေ ကြီးလာပြီး\nအညိုရောင်၊ အမည်းရောင် ပြောင်းသွားတယ်။\n\n၃။ မနက်စောစော အရွက်အောက်ဘက်ကို လှန်ကြည့်ရင်\nအဖြူရောင် မှိုမျှင်လေးတွေ တွေ့ရတတ်တယ်။\n\n၄။ ပင်စည်မှာ အညိုမည်းအနာကွက် ဖြစ်လာပြီး\nအပင် ရုတ်တရက် ညှိုးကျသွားတတ်တယ်။\n\nဘာလုပ်သင့်လဲ?\n\n- ရောဂါလက္ခဏာရှိတဲ့ အပင်နဲ့ မျိုးဥကို ခွဲထုတ်ပါ။\n- ရောဂါကျခဲ့တဲ့ ခင်းက အာလူးကို မျိုးအဖြစ် ပြန်မသုံးပါနဲ့။\n- ဘောင်ကို သေချာဖို့ပေးပါ။ ဥထဲ ရောဂါဝင်တာ လျော့နည်းစေပါတယ်။\n- အရွက် စိုစွတ်ကြာအောင် ညဘက် ရေမသွင်းပါနဲ့။\n- ခင်းထဲ လေဝင်လေထွက် ကောင်းအောင် ထားပါ။\n- မနက်တိုင်း အရွက်အောက်ဘက်ကို စစ်ပါ။ စောစောတွေ့မှ ထိန်းရလွယ်ပါတယ်။\n\nဆေးသုံးဖို့ လိုအပ်ရင်\nကိုယ့်ခင်း အခြေအနေနဲ့ ကိုက်ညီတဲ့ ဆေးကို\nစိုက်ပျိုးရေးနည်းပညာ အချက်အလက်အတွက်\nကုမ္ပဏီကို ဆက်သွယ်မေးမြန်းပါ။\n\nဆက်သွယ်ရန် 09799374414 ၊ 09782366399\n\n#အာလူး #လောင်မဲရောဂါ #သီးနှံနည်းပညာ #စိမ်းမြနေခြည်",
+          image: ''
+        },
+        {
           id: 'tiktok-soemoejuly77',
           category: 'ဗီဒီယိုကြည့်ရန်',
           date: 'Dec 28, 2026',
@@ -2419,7 +2427,7 @@
       document.getElementById('admin-shop-title').textContent = state.settings.shopName;
       const _hpl = document.getElementById('hero-phone-label'); if (_hpl) _hpl.textContent = state.settings.shopPhone;
       document.getElementById('btn-copy-header-phone')?.setAttribute('href', 'tel:' + String(state.settings.shopPhone).replace(/[^0-9+]/g, ''));
-      { const _vb = document.getElementById('btn-header-viber'); if (_vb) { const _n = '95943165860'; _vb.setAttribute('href', 'viber://chat?number=%2B' + _n); _vb.dataset.viberNum = _n; if (!_vb.dataset.bound) { _vb.dataset.bound = '1'; _vb.addEventListener('click', () => { setTimeout(() => { if (!document.hidden) window.location.href = 'https://viber.click/95943165860'; }, 1500); }); } } } }
+      { const _vb = document.getElementById('btn-header-viber'); if (_vb) { const _n = '95943165860'; _vb.setAttribute('href', 'viber://chat?number=%2B' + _n); _vb.dataset.viberNum = _n; if (!_vb.dataset.bound) { _vb.dataset.bound = '1'; _vb.addEventListener('click', () => { setTimeout(() => { if (!document.hidden) window.location.href = 'https://viber.click/95943165860'; }, 1500); }); } } }
       document.getElementById('hero-shop-desc').textContent = state.settings.shopDesc;
 
       const cartQty = state.cart.reduce((s, i) => s + i.qty, 0);
