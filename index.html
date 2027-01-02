@@ -2324,15 +2324,24 @@
       `;
     }
 
-    let adminUnlocked = sessionStorage.getItem('smnc_admin_unlocked') === '1';
+    // Always start locked with the owner tab hidden, even on the owner's own
+    // phone. The tab only appears after the PIN is entered in this session;
+    // closing/reopening the app hides it again.
+    let adminUnlocked = false;
+    try {
+      sessionStorage.removeItem('smnc_admin_unlocked');
+      sessionStorage.removeItem('smnc_admin_unlocked_at');
+      localStorage.removeItem('smnc_owner_device');
+    } catch (e) {}
 
-    // Owner admin is hidden from customers: the bottom "ဆိုင်ရှင်" tab only
-    // appears on a device the owner has enabled (secret: tap the shop name
-    // 5 times, or open the app link once with ?owner=1). Customers only ever
-    // see the 4 customer tabs and no admin entry point.
+    // Owner admin is hidden from customers AND on the owner's phone until
+    // the PIN is entered: the bottom "ဆိုင်ရှင်" tab only appears while the
+    // admin is unlocked in this session (secret entry: tap the shop name
+    // 5 times, or open the app link with ?owner=1, then enter the PIN).
+    // A signed-in owner email alone never shows the tab.
     const OWNER_DEVICE_KEY = 'smnc_owner_device';
     function isOwnerDevice() {
-      try { return localStorage.getItem(OWNER_DEVICE_KEY) === '1' || adminUnlocked; } catch (e) { return adminUnlocked; }
+      return adminUnlocked;
     }
     function updateOwnerTabVisibility() {
       const btn = document.getElementById('btn-owner-tab');
@@ -2343,7 +2352,6 @@
       return show;
     }
     function enableOwnerDevice(openPin) {
-      try { localStorage.setItem(OWNER_DEVICE_KEY, '1'); } catch (e) {}
       updateOwnerTabVisibility();
       if (openPin && !adminUnlocked) openAdminPinModal();
       else if (openPin && adminUnlocked) switchView('admin');
@@ -2359,7 +2367,6 @@
           history.replaceState(history.state, '', clean);
         }
       } catch (e) {}
-      if (ownerParam) { try { localStorage.setItem(OWNER_DEVICE_KEY, '1'); } catch (e) {} }
       updateOwnerTabVisibility();
       if (ownerParam && !adminUnlocked) setTimeout(openAdminPinModal, 600);
       // Secret entry for the owner: tap the shop name 5 times quickly.
@@ -6644,7 +6651,7 @@
         window.firebase.auth().onAuthStateChanged(user => {
           if (!user) { window.firebase.auth().signInAnonymously().catch(cloudFail); return; }
           cloudUser = user; isOwner = !user.isAnonymous && !String(user.email || '').endsWith(CUSTOMER_DOMAIN); cloudReady = true;
-          if (isOwner) { try { localStorage.setItem(OWNER_DEVICE_KEY, '1'); } catch (e) {} updateOwnerTabVisibility(); }
+          // Owner email sign-in syncs data only; it must not reveal the owner tab.
           updateCloudStatusUi();
           listenCloud();
         });
@@ -6745,6 +6752,8 @@
       adminUnlocked = false;
       sessionStorage.removeItem('smnc_admin_unlocked');
       sessionStorage.removeItem(ADMIN_UNLOCK_TS_KEY);
+      try { localStorage.removeItem(OWNER_DEVICE_KEY); } catch (e) {}
+      if (typeof updateOwnerTabVisibility === 'function') updateOwnerTabVisibility();
       if (typeof currentView !== 'undefined' && currentView === 'admin') switchView('storefront');
       if (message) showToast(message, 'info');
     }
@@ -6810,7 +6819,6 @@
           localStorage.removeItem(ADMIN_FAIL_KEY);
           localStorage.removeItem(ADMIN_LOCK_KEY);
           adminUnlocked = true;
-          try { localStorage.setItem(OWNER_DEVICE_KEY, '1'); } catch (e) {}
           updateOwnerTabVisibility();
           sessionStorage.setItem('smnc_admin_unlocked', '1');
           sessionStorage.setItem(ADMIN_UNLOCK_TS_KEY, String(Date.now()));
@@ -7089,7 +7097,7 @@
     // Auto-Update Checker: keeps all users on the latest deployed version using the exact same link.
     // Whenever you deploy a new index.html, bump APP_VERSION (e.g. '2026.12.26.2').
     (function initAutoUpdater() {
-      const APP_VERSION = '2027.01.02.2';
+      const APP_VERSION = '2027.01.02.3';
       window.SMNC_APP_VERSION = APP_VERSION;
       if (!/^https?:$/.test(location.protocol)) return;
 
