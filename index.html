@@ -6687,7 +6687,7 @@
         window.firebase.auth().onAuthStateChanged(user => {
           if (!user) { window.firebase.auth().signInAnonymously().catch(cloudFail); return; }
           cloudUser = user;
-          const ownerEmail = !user.isAnonymous && String(user.email || '').toLowerCase() === 'soemoejulycompany@gmail.com' && user.emailVerified === true;
+          const ownerEmail = !user.isAnonymous && String(user.email || '').toLowerCase() === 'seinmyanaychi@gmail.com' && user.emailVerified === true;
           const verifiedPhone = String(user.phoneNumber || '').replace(/\D/g, '').replace(/^959/, '09');
           const ownerPhone = !!verifiedPhone && typeof hashAdminSecret === 'function' && safeEqual(hashAdminSecret(verifiedPhone), REQUIRED_ADMIN_PHONE_HASH);
           isOwner = ownerEmail || ownerPhone; cloudReady = true;
@@ -7263,7 +7263,7 @@
     // Auto-Update Checker: keeps all users on the latest deployed version using the exact same link.
     // Whenever you deploy a new index.html, bump APP_VERSION (e.g. '2026.12.26.2').
     (function initAutoUpdater() {
-      const APP_VERSION = '2027.01.02.5';
+      const APP_VERSION = '2027.01.02.6';
       window.SMNC_APP_VERSION = APP_VERSION;
       if (!/^https?:$/.test(location.protocol)) return;
 
