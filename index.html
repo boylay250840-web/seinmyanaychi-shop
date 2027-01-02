@@ -1221,6 +1221,7 @@
 
               <div class="flex flex-col gap-2 pt-2">
                 <button type="submit" class="w-full py-3 rounded-2xl qd-btn-yellow text-xs font-extrabold">ဆက်တင် သိမ်းဆည်းမည်</button>
+                <button id="btn-hide-owner-device" type="button" class="w-full py-2.5 rounded-2xl border border-slate-300 bg-white text-slate-700 text-xs font-bold hover:bg-slate-50 transition">ဒီဖုန်းမှာ ဆိုင်ရှင်ခလုတ် ဖျောက်မည်</button>
                 <button id="btn-clear-demo-orders" type="button" class="w-full py-2.5 rounded-2xl border border-amber-300 bg-amber-50 text-amber-900 text-xs font-bold hover:bg-amber-100 transition">စမ်းသပ်အော်ဒါများ ရှင်းလင်းမည်</button>
                 <button id="btn-reset-demo" type="button" class="w-full py-2.5 rounded-2xl border border-rose-200 text-rose-600 text-xs font-bold hover:bg-rose-50">မူလအချက်အလက် ပြန်စမည်</button>
               </div>
@@ -1232,7 +1233,7 @@
 
     <!-- Sticky Mobile Bottom Tab Bar (QuickDrop Style) -->
     <nav class="bottom-nav">
-      <div class="grid grid-cols-5 h-16 items-center px-1">
+      <div id="bottom-nav-grid" class="grid grid-cols-4 h-16 items-center px-1">
         <button data-go-tab="storefront" type="button" class="bottom-tab-btn flex flex-col items-center justify-center gap-0.5 py-1 relative">
           <div class="tab-icon-wrap w-9 h-7 rounded-full flex items-center justify-center transition">
             <i data-lucide="home" class="w-5 h-5"></i>
@@ -1261,7 +1262,7 @@
           <span class="text-[10px] font-bold">မေးရန်</span>
         </button>
 
-        <button data-go-tab="admin" type="button" class="bottom-tab-btn flex flex-col items-center justify-center gap-0.5 py-1 relative">
+        <button id="btn-owner-tab" data-go-tab="admin" type="button" style="display:none" class="bottom-tab-btn flex flex-col items-center justify-center gap-0.5 py-1 relative">
           <div class="tab-icon-wrap w-9 h-7 rounded-full flex items-center justify-center transition relative">
             <i data-lucide="user-cog" class="w-5 h-5"></i>
             <span id="admin-new-badge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center">0</span>
@@ -2325,6 +2326,63 @@
 
     let adminUnlocked = sessionStorage.getItem('smnc_admin_unlocked') === '1';
 
+    // Owner admin is hidden from customers: the bottom "ဆိုင်ရှင်" tab only
+    // appears on a device the owner has enabled (secret: tap the shop name
+    // 5 times, or open the app link once with ?owner=1). Customers only ever
+    // see the 4 customer tabs and no admin entry point.
+    const OWNER_DEVICE_KEY = 'smnc_owner_device';
+    function isOwnerDevice() {
+      try { return localStorage.getItem(OWNER_DEVICE_KEY) === '1' || adminUnlocked; } catch (e) { return adminUnlocked; }
+    }
+    function updateOwnerTabVisibility() {
+      const btn = document.getElementById('btn-owner-tab');
+      const grid = document.getElementById('bottom-nav-grid');
+      const show = isOwnerDevice();
+      if (btn) btn.style.display = show ? '' : 'none';
+      if (grid) { grid.classList.toggle('grid-cols-5', show); grid.classList.toggle('grid-cols-4', !show); }
+      return show;
+    }
+    function enableOwnerDevice(openPin) {
+      try { localStorage.setItem(OWNER_DEVICE_KEY, '1'); } catch (e) {}
+      updateOwnerTabVisibility();
+      if (openPin && !adminUnlocked) openAdminPinModal();
+      else if (openPin && adminUnlocked) switchView('admin');
+    }
+    (function initOwnerVisibility() {
+      let ownerParam = false;
+      try {
+        const q = new URLSearchParams(location.search);
+        ownerParam = q.get('owner') === '1' || location.hash === '#owner';
+        if (ownerParam) {
+          q.delete('owner');
+          const clean = location.pathname + (q.toString() ? '?' + q.toString() : '');
+          history.replaceState(history.state, '', clean);
+        }
+      } catch (e) {}
+      if (ownerParam) { try { localStorage.setItem(OWNER_DEVICE_KEY, '1'); } catch (e) {} }
+      updateOwnerTabVisibility();
+      if (ownerParam && !adminUnlocked) setTimeout(openAdminPinModal, 600);
+      // Secret entry for the owner: tap the shop name 5 times quickly.
+      const title = document.getElementById('header-shop-name');
+      if (title) {
+        let taps = 0, tapTimer = null;
+        title.addEventListener('click', () => {
+          taps++;
+          clearTimeout(tapTimer);
+          tapTimer = setTimeout(() => { taps = 0; }, 3000);
+          if (taps >= 5) { taps = 0; enableOwnerDevice(true); }
+        });
+      }
+      const hideBtn = document.getElementById('btn-hide-owner-device');
+      if (hideBtn) hideBtn.addEventListener('click', () => {
+        try { localStorage.removeItem(OWNER_DEVICE_KEY); } catch (e) {}
+        if (typeof lockAdminSession === 'function') lockAdminSession();
+        updateOwnerTabVisibility();
+        switchView('storefront');
+        showToast('ဒီဖုန်းမှာ ဆိုင်ရှင်ခလုတ် ဖျောက်လိုက်ပါပြီ');
+      });
+    })();
+
     function openAdminPinModal() {
       const m = document.getElementById('modal-admin-pin');
       const phoneInp = document.getElementById('admin-phone-input');
@@ -2424,6 +2482,9 @@
     })();
 
     function switchView(view, opts) {
+      if (view === 'admin' && !isOwnerDevice()) {
+        return; // customers never see or reach the owner admin
+      }
       if (view === 'admin' && !adminUnlocked) {
         openAdminPinModal();
         return;
@@ -6583,6 +6644,7 @@
         window.firebase.auth().onAuthStateChanged(user => {
           if (!user) { window.firebase.auth().signInAnonymously().catch(cloudFail); return; }
           cloudUser = user; isOwner = !user.isAnonymous && !String(user.email || '').endsWith(CUSTOMER_DOMAIN); cloudReady = true;
+          if (isOwner) { try { localStorage.setItem(OWNER_DEVICE_KEY, '1'); } catch (e) {} updateOwnerTabVisibility(); }
           updateCloudStatusUi();
           listenCloud();
         });
@@ -6748,6 +6810,8 @@
           localStorage.removeItem(ADMIN_FAIL_KEY);
           localStorage.removeItem(ADMIN_LOCK_KEY);
           adminUnlocked = true;
+          try { localStorage.setItem(OWNER_DEVICE_KEY, '1'); } catch (e) {}
+          updateOwnerTabVisibility();
           sessionStorage.setItem('smnc_admin_unlocked', '1');
           sessionStorage.setItem(ADMIN_UNLOCK_TS_KEY, String(Date.now()));
           document.getElementById('modal-admin-pin').classList.add('hidden');
@@ -7025,7 +7089,7 @@
     // Auto-Update Checker: keeps all users on the latest deployed version using the exact same link.
     // Whenever you deploy a new index.html, bump APP_VERSION (e.g. '2026.12.26.2').
     (function initAutoUpdater() {
-      const APP_VERSION = '2027.01.02.1';
+      const APP_VERSION = '2027.01.02.2';
       window.SMNC_APP_VERSION = APP_VERSION;
       if (!/^https?:$/.test(location.protocol)) return;
 
