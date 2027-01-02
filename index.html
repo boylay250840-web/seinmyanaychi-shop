@@ -5547,6 +5547,34 @@
     const cloudFail = () => showToast('Online သိမ်း/ဖတ် မရပါ', 'error');
     const plain = o => JSON.parse(JSON.stringify(o));
 
+    function addPasswordEye(input) {
+      if (!input || input.dataset.eyeAdded) return;
+      input.dataset.eyeAdded = '1';
+      const wrap = document.createElement('span');
+      wrap.className = 'relative inline-block ' + (input.classList.contains('w-full') ? 'w-full' : '');
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+      input.style.paddingRight = '2.6rem';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'absolute right-1 top-1/2 -translate-y-1/2 w-9 h-9 flex items-center justify-center rounded-full text-slate-500 hover:text-slate-800';
+      btn.setAttribute('aria-label', 'Password ပြရန်');
+      btn.title = 'Password ပြရန် / ဖျောက်ရန်';
+      btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/><line class="eye-slash" x1="3" y1="3" x2="21" y2="21" style="display:none"/></svg>';
+      btn.onclick = () => {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.querySelector('.eye-slash').style.display = show ? '' : 'none';
+        btn.setAttribute('aria-label', show ? 'Password ဖျောက်ရန်' : 'Password ပြရန်');
+        input.focus();
+      };
+      wrap.appendChild(btn);
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      addPasswordEye(document.getElementById('admin-pin-input'));
+      addPasswordEye(document.getElementById('set-admin-pin'));
+    });
+
     function updateCloudStatusUi() {
       const txt = document.getElementById('cloud-sync-status');
       const dot = document.getElementById('cloud-sync-dot');
@@ -5561,6 +5589,7 @@
       box.innerHTML = `<div class="text-[11px] font-bold text-slate-700">Online အချက်အလက် ပြင်ဆင်ရန် ဆိုင်ရှင် Email ဝင်ထားရပါမည်။ PIN တစ်ခုတည်းဖြင့် Cloud အချက်အလက် မပြောင်းနိုင်ပါ။</div><input type="email" class="${inp}" placeholder="ဆိုင်ရှင် Email" autocomplete="username" value="seinmyanaychi@gmail.com"><input type="password" class="${inp}" placeholder="Password" autocomplete="current-password"><button type="button" class="w-full py-2 rounded-lg qd-btn-yellow text-xs font-bold">Online အကောင့်ဝင်မည်</button><button type="button" class="w-full py-2 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">Password မေ့သွားသည် — ပြန်သတ်မှတ်ရန် Email ပို့မည်</button><button type="button" class="w-full py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Online အကောင့်မှ ထွက်မည်</button><div class="text-[10px] text-slate-500 leading-relaxed">Password မေ့လျှင် အထက်ပါ ခလုတ်ကို နှိပ်ပါ။ seinmyanaychi@gmail.com သို့ ပြန်သတ်မှတ်ရန် link ပါသော Email ရောက်လာပါမည် (Spam/Junk တွင်လည်း စစ်ပါ)။ Link ကို နှိပ်၍ Password အသစ် သတ်မှတ်ပြီးမှ ဤနေရာတွင် ပြန်ဝင်ပါ။</div>`;
       document.getElementById('admin-tab-settings').prepend(box);
       const [email, pass] = box.querySelectorAll('input');
+      addPasswordEye(pass);
       const [loginBtn, resetBtn, logoutBtn] = box.querySelectorAll('button');
       resetBtn.onclick = () => {
         const addr = email.value.trim().toLowerCase();
@@ -7272,7 +7301,7 @@
     // Auto-Update Checker: keeps all users on the latest deployed version using the exact same link.
     // Whenever you deploy a new index.html, bump APP_VERSION (e.g. '2026.12.26.2').
     (function initAutoUpdater() {
-      const APP_VERSION = '2027.01.02.7';
+      const APP_VERSION = '2027.01.02.8';
       window.SMNC_APP_VERSION = APP_VERSION;
       if (!/^https?:$/.test(location.protocol)) return;
 
