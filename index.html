@@ -5558,10 +5558,19 @@
       box.id = 'owner-login';
       box.className = 'space-y-2 p-3 bg-white rounded-xl border mb-3';
       const inp = 'w-full px-3 py-2 rounded-lg border text-xs';
-      box.innerHTML = `<div class="text-[11px] font-bold text-slate-700">Online အချက်အလက် ပြင်ဆင်ရန် ဆိုင်ရှင် Email ဝင်ထားရပါမည်။ PIN တစ်ခုတည်းဖြင့် Cloud အချက်အလက် မပြောင်းနိုင်ပါ။</div><input type="email" class="${inp}" placeholder="ဆိုင်ရှင် Email" autocomplete="username"><input type="password" class="${inp}" placeholder="Password" autocomplete="current-password"><button type="button" class="w-full py-2 rounded-lg qd-btn-yellow text-xs font-bold">Online အကောင့်ဝင်မည်</button><button type="button" class="w-full py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Online အကောင့်မှ ထွက်မည်</button>`;
+      box.innerHTML = `<div class="text-[11px] font-bold text-slate-700">Online အချက်အလက် ပြင်ဆင်ရန် ဆိုင်ရှင် Email ဝင်ထားရပါမည်။ PIN တစ်ခုတည်းဖြင့် Cloud အချက်အလက် မပြောင်းနိုင်ပါ။</div><input type="email" class="${inp}" placeholder="ဆိုင်ရှင် Email" autocomplete="username" value="seinmyanaychi@gmail.com"><input type="password" class="${inp}" placeholder="Password" autocomplete="current-password"><button type="button" class="w-full py-2 rounded-lg qd-btn-yellow text-xs font-bold">Online အကောင့်ဝင်မည်</button><button type="button" class="w-full py-2 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">Password မေ့သွားသည် — ပြန်သတ်မှတ်ရန် Email ပို့မည်</button><button type="button" class="w-full py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Online အကောင့်မှ ထွက်မည်</button><div class="text-[10px] text-slate-500 leading-relaxed">Password မေ့လျှင် အထက်ပါ ခလုတ်ကို နှိပ်ပါ။ seinmyanaychi@gmail.com သို့ ပြန်သတ်မှတ်ရန် link ပါသော Email ရောက်လာပါမည် (Spam/Junk တွင်လည်း စစ်ပါ)။ Link ကို နှိပ်၍ Password အသစ် သတ်မှတ်ပြီးမှ ဤနေရာတွင် ပြန်ဝင်ပါ။</div>`;
       document.getElementById('admin-tab-settings').prepend(box);
       const [email, pass] = box.querySelectorAll('input');
-      const [loginBtn, logoutBtn] = box.querySelectorAll('button');
+      const [loginBtn, resetBtn, logoutBtn] = box.querySelectorAll('button');
+      resetBtn.onclick = () => {
+        const addr = email.value.trim().toLowerCase();
+        if (addr !== 'seinmyanaychi@gmail.com') { showToast('ဆိုင်ရှင် Email seinmyanaychi@gmail.com ကိုသာ ပို့ပေးနိုင်ပါသည်', 'error'); return; }
+        resetBtn.disabled = true;
+        window.firebase.auth().sendPasswordResetEmail(addr, { url: 'https://boylay250840-web.github.io/seinmyanaychi-shop/', handleCodeInApp: false })
+          .then(() => { showToast('Password ပြန်သတ်မှတ်ရန် Email ပို့ပြီးပါပြီ။ Inbox နှင့် Spam/Junk ကို စစ်ပါ'); })
+          .catch(err => { showToast(err && err.code === 'auth/user-not-found' ? 'ဤ Email ဖြင့် Online အကောင့် မဖွင့်ရသေးပါ' : 'Email ပို့၍မရပါ။ ခဏစောင့်၍ ပြန်စမ်းပါ', 'error'); })
+          .finally(() => { setTimeout(() => { resetBtn.disabled = false; }, 60000); });
+      };
       loginBtn.onclick = () => window.firebase.auth().signInWithEmailAndPassword(email.value.trim(), pass.value)
         .then(() => { pass.value = ''; showToast('ဝင်ပြီးပါပြီ'); if (typeof scheduleCloudPush === 'function') scheduleCloudPush(); }).catch(() => showToast('Email သို့ Password မှားနေသည်', 'error'));
       logoutBtn.onclick = () => window.firebase.auth().signOut()
@@ -7263,7 +7272,7 @@
     // Auto-Update Checker: keeps all users on the latest deployed version using the exact same link.
     // Whenever you deploy a new index.html, bump APP_VERSION (e.g. '2026.12.26.2').
     (function initAutoUpdater() {
-      const APP_VERSION = '2027.01.02.6';
+      const APP_VERSION = '2027.01.02.7';
       window.SMNC_APP_VERSION = APP_VERSION;
       if (!/^https?:$/.test(location.protocol)) return;
 
